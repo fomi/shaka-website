@@ -1,0 +1,31 @@
+name: Controllo link
+
+# Controlla i link delle pagine pubbliche a ogni push su main e una volta a settimana.
+# Se trova un link rotto la run fallisce e GitHub manda una email a chi ha fatto il commit.
+on:
+  push:
+    branches: [ main ]
+  schedule:
+    - cron: '0 6 * * 1'   # lunedi 06:00 UTC
+  workflow_dispatch:       # avvio manuale dal tab Actions
+
+jobs:
+  link-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Controllo link con lychee
+        uses: lycheeverse/lychee-action@v2
+        with:
+          fail: true
+          args: >-
+            --base https://shaka-fuerte.com
+            --no-progress
+            --exclude-mail
+            --accept 200,206,403,429
+            --exclude g\.page
+            --exclude wa\.me
+            index.html school.html shop.html about.html privacy.html terms.html cookie.html
+            es/*.html it/*.html de/*.html
