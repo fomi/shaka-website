@@ -23,7 +23,6 @@ jobs:
           args: >-
             --base https://shaka-fuerte.com
             --no-progress
-            --exclude-mail
             --accept 200,206,403,429
             --exclude g\.page
             --exclude wa\.me
