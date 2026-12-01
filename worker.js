@@ -652,6 +652,10 @@ async function runBackup(env) {
       try { detail = (await res.text()).slice(0, 300); } catch (e2) { detail = ''; }
       return { ok: false, status: res.status, brevo: detail, counts: payload.counts };
     }
+    try {
+      await env.DB.prepare('CREATE TABLE IF NOT EXISTS health_ping (id INTEGER PRIMARY KEY, ts TEXT, last_clients INTEGER, last_rentals INTEGER, last_backup TEXT)').run();
+      await env.DB.prepare('INSERT INTO health_ping (id, last_backup) VALUES (1, ?1) ON CONFLICT(id) DO UPDATE SET last_backup=?1').bind(new Date().toISOString()).run();
+    } catch (e3) { /* storico backup best effort */ }
     return { ok: true, status: res.status, counts: payload.counts, to: BACKUP_TO };
   } catch (e) { return { ok: false, error: 'server', message: String(e && e.message || e).slice(0, 200) }; }
 }
@@ -662,6 +666,153 @@ async function handleBackupNow(request, env) {
   if (u.role !== 'owner') return json({ error: 'forbidden' }, 403);
   const r = await runBackup(env);
   return json(r, r.ok ? 200 : 500);
+}
+
+// ===== Health check / monitoraggio ==========================================
+const HEALTH = {
+  whatsapp: 'wa.me/34679561225',
+  info_email: 'mailto:info@shaka-fuerte.com',
+  home_url: 'https://shaka-fuerte.com/',
+  dns: [
+    { name: 'brevo1._domainkey.shaka-fuerte.com', type: 'CNAME' },
+    { name: 'brevo2._domainkey.shaka-fuerte.com', type: 'CNAME' },
+    { name: '_dmarc.shaka-fuerte.com', type: 'TXT', contains: 'v=DMARC1' },
+    { name: 'shaka-fuerte.com', type: 'MX' }
+  ],
+  backup_stale_days: 9,
+  count_drop_ratio: 0.5
+};
+
+// Query DNS over HTTPS (Cloudflare). Ritorna { ok, answers[] }.
+async function doh(name, type) {
+  try {
+    const r = await fetch('https://cloudflare-dns.com/dns-query?name=' + encodeURIComponent(name) + '&type=' + type, { headers: { accept: 'application/dns-json' } });
+    if (!r.ok) return { ok: false, answers: [] };
+    const j = await r.json();
+    return { ok: j.Status === 0, answers: (j.Answer || []).map(function (a) { return a.data || ''; }) };
+  } catch (e) { return { ok: false, answers: [] }; }
+}
+async function urlAlive(url) {
+  try { const r = await fetch(url, { method: 'GET', redirect: 'follow' }); return r.status < 400; }
+  catch (e) { return false; }
+}
+
+// Esegue tutti i controlli e ritorna { ok, checks[] }.
+async function runHealthChecks(env) {
+  const checks = [];
+  const add = function (name, ok, detail) { checks.push({ name: name, ok: !!ok, detail: detail || '' }); };
+
+  // 1. D1 lettura + scrittura
+  let clients = null, rentals = null;
+  try {
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS health_ping (id INTEGER PRIMARY KEY, ts TEXT, last_clients INTEGER, last_rentals INTEGER, last_backup TEXT)').run();
+    const cRow = await env.DB.prepare('SELECT COUNT(*) AS n FROM clients').first();
+    const rRow = await env.DB.prepare('SELECT COUNT(*) AS n FROM rentals').first();
+    clients = cRow ? cRow.n : null; rentals = rRow ? rRow.n : null;
+    await env.DB.prepare('INSERT INTO health_ping (id, ts) VALUES (1, ?1) ON CONFLICT(id) DO UPDATE SET ts=?1').bind(new Date().toISOString()).run();
+    add('D1 database', true, 'clienti ' + clients + ', noleggi ' + rentals);
+  } catch (e) { add('D1 database', false, 'errore lettura o scrittura'); }
+
+  // 2. Brevo account raggiungibile e chiave valida
+  try {
+    if (!env.BREVO_API_KEY) { add('Brevo account', false, 'chiave assente'); }
+    else {
+      const r = await fetch('https://api.brevo.com/v3/account', { headers: { 'api-key': env.BREVO_API_KEY, accept: 'application/json' } });
+      let credits = '';
+      try { const j = await r.json(); if (j && j.plan && j.plan.length) { for (let i = 0; i < j.plan.length; i++) { if (j.plan[i].credits != null) { credits = ' crediti ' + j.plan[i].credits; break; } } } } catch (e2) { /* corpo non JSON */ }
+      add('Brevo account', r.ok, r.ok ? ('ok' + credits) : ('HTTP ' + r.status));
+    }
+  } catch (e) { add('Brevo account', false, 'non raggiungibile'); }
+
+  // 3. Secret presenti (non ne espongo il valore)
+  add('Secret Turnstile', !!env.TURNSTILE_SECRET, env.TURNSTILE_SECRET ? 'presente' : 'assente');
+  add('Secret Brevo', !!env.BREVO_API_KEY, env.BREVO_API_KEY ? 'presente' : 'assente');
+
+  // 4. Record DNS delle email
+  for (let i = 0; i < HEALTH.dns.length; i++) {
+    const d = HEALTH.dns[i];
+    const res = await doh(d.name, d.type);
+    let ok = res.ok && res.answers.length > 0;
+    if (ok && d.contains) ok = res.answers.join(' ').indexOf(d.contains) >= 0;
+    add('DNS ' + d.type + ' ' + d.name, ok, ok ? 'presente' : 'mancante o errato');
+  }
+
+  // 5. Contatti nella homepage (serviti direttamente dagli asset, nessun giro di rete)
+  try {
+    const r = await env.ASSETS.fetch(new Request(HEALTH.home_url));
+    const html = r.ok ? await r.text() : '';
+    add('WhatsApp in homepage', html.indexOf(HEALTH.whatsapp) >= 0, HEALTH.whatsapp);
+    add('Email in homepage', html.indexOf(HEALTH.info_email) >= 0, HEALTH.info_email);
+  } catch (e) { add('Contatti in homepage', false, 'homepage non leggibile'); }
+
+  // 6. Link recensioni vivi
+  add('Link recensione scuola', await urlAlive(REVIEW_LINKS.school), REVIEW_LINKS.school);
+  add('Link recensione shop', await urlAlive(REVIEW_LINKS.shop), REVIEW_LINKS.shop);
+
+  // 7. Guardia crollo conteggi e ultimo backup
+  try {
+    const prev = await env.DB.prepare('SELECT last_clients, last_backup FROM health_ping WHERE id=1').first();
+    const prevClients = prev && prev.last_clients != null ? prev.last_clients : null;
+    if (clients != null) {
+      let dropOk = true, detail = 'ora ' + clients;
+      if (prevClients != null) {
+        detail = 'prima ' + prevClients + ', ora ' + clients;
+        if (clients === 0 && prevClients > 0) dropOk = false;
+        else if (clients < Math.floor(prevClients * HEALTH.count_drop_ratio)) dropOk = false;
+      }
+      add('Conteggio clienti stabile', dropOk, detail);
+      await env.DB.prepare('UPDATE health_ping SET last_clients=?1, last_rentals=?2 WHERE id=1').bind(clients, rentals).run();
+    }
+    const lastBackup = prev && prev.last_backup ? prev.last_backup : null;
+    if (lastBackup) {
+      const days = (Date.now() - new Date(lastBackup).getTime()) / 86400000;
+      add('Backup recente', days <= HEALTH.backup_stale_days, 'ultimo ' + lastBackup.slice(0, 10) + ', ' + Math.floor(days) + 'g fa');
+    } else {
+      add('Backup recente', true, 'non ancora registrato');
+    }
+  } catch (e) { add('Guardia conteggi e backup', false, 'errore'); }
+
+  const ok = checks.every(function (c) { return c.ok; });
+  return { ok: ok, generated_at: new Date().toISOString(), counts: { clients: clients, rentals: rentals }, checks: checks };
+}
+
+// Email di allarme (solo quando qualcosa e rosso), a BACKUP_TO.
+async function sendHealthAlert(env, r) {
+  if (!env.BREVO_API_KEY) return;
+  const bad = r.checks.filter(function (c) { return !c.ok; });
+  if (!bad.length) return;
+  const rows = bad.map(function (c) { return '<li><b>' + escapeHtml(c.name) + '</b>: ' + escapeHtml(c.detail) + '</li>'; }).join('');
+  const html = '<p>Il controllo automatico ha rilevato ' + bad.length + ' problema/i sul sistema Shaka.</p>' +
+    '<ul>' + rows + '</ul>' +
+    '<p>Dettaglio completo su https://shaka-fuerte.com/admin/api/health</p>';
+  try {
+    await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'api-key': env.BREVO_API_KEY, 'content-type': 'application/json', 'accept': 'application/json' },
+      body: JSON.stringify({
+        sender: { name: EMAIL.from_name, email: EMAIL.from_email },
+        to: [{ email: BACKUP_TO }],
+        replyTo: { email: EMAIL.reply_to, name: EMAIL.from_name },
+        subject: '[Shaka ALLARME] ' + bad.length + ' controllo/i falliti',
+        htmlContent: html
+      })
+    });
+  } catch (e) { /* best effort */ }
+}
+
+// Giro giornaliero: controlla, avvisa solo se rosso, e pinga il battito esterno se configurato.
+async function runHealthDaily(env) {
+  const r = await runHealthChecks(env);
+  if (!r.ok) await sendHealthAlert(env, r);
+  if (env.HEALTHCHECK_URL) { try { await fetch(env.HEALTHCHECK_URL); } catch (e) { /* battito best effort */ } }
+}
+
+// Stato del sistema (solo owner): GET /admin/api/health
+async function handleHealth(request, env) {
+  const u = getUser(request);
+  if (u.role !== 'owner') return json({ error: 'forbidden' }, 403);
+  const r = await runHealthChecks(env);
+  return json(r, r.ok ? 200 : 503);
 }
 
 // ---- Entry -----------------------------------------------------------------
@@ -714,6 +865,10 @@ export default {
         if (m !== 'GET') return json({ error: 'method_not_allowed' }, 405);
         return await handleBackupNow(request, env);
       }
+      if (p === '/admin/api/health') {
+        if (m !== 'GET') return json({ error: 'method_not_allowed' }, 405);
+        return await handleHealth(request, env);
+      }
 
       // Rental (behind Access app "Shaka Rental")
       if (p === '/rental/api/me') {
@@ -748,5 +903,7 @@ export default {
     // Backup settimanale: lunedi alle 06:00 UTC (il cron ogni 2 ore copre quest'ora).
     const t = new Date(event.scheduledTime || Date.now());
     if (t.getUTCDay() === 1 && t.getUTCHours() === 6) ctx.waitUntil(runBackup(env));
+    // Controllo salute giornaliero alle 04:00 UTC (fuori dalla finestra invio recensioni, poche subrequest).
+    if (t.getUTCHours() === 4) ctx.waitUntil(runHealthDaily(env));
   }
 };
