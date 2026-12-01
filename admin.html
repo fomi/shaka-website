@@ -517,15 +517,16 @@
 
     if(!list.length){ rows.innerHTML='<tr><td colspan="8"><div class="empty">'+t('nothing')+'</div></td></tr>'; cards.innerHTML='<div class="empty">'+t('nothing')+'</div>'; return; }
 
-    function badge(r,rk){ var ov=(!r.returned && rk<todayK), td=(!r.returned && rk===todayK);
-      return r.returned ? '<span class="st done">'+t('b_returned')+'</span>'
-        : (ov?'<span class="st pay">'+t('b_overdue')+'</span>':(td?'<span class="st ret">'+t('b_today')+'</span>':'<span class="st active">'+t('cat_active')+'</span>')); }
+    function badge(r,rk){
+      if(r.returned) return bal(r)>0 ? '<span class="st pay">'+t('sub_pay')+'</span>' : '<span class="st done">'+t('b_returned')+'</span>';
+      var ov=rk<todayK, td=rk===todayK;
+      return ov?'<span class="st pay">'+t('b_overdue')+'</span>':(td?'<span class="st ret">'+t('b_today')+'</span>':'<span class="st active">'+t('cat_active')+'</span>'); }
 
     rows.innerHTML=list.map(function(r){
       var rd=retDate(r), rk=dkey(rd), b=bal(r), ov=(!r.returned && rk<todayK), td=(!r.returned && rk===todayK);
       var retCell = r.returned ? '<span class="st done">'+t('b_returned')+'</span>'
         : fmtDT(rd)+(ov?' <span class="st pay">'+t('b_overdue')+'</span>':(td?' <span class="st ret">'+t('b_today')+'</span>':''));
-      return '<tr'+(ov?' class="over"':'')+(r.returned?' style="opacity:.6"':'')+'>'+
+      return '<tr'+(ov?' class="over"':'')+(isDone(r)?' style="opacity:.6"':'')+'>'+
         '<td>'+esc(cliName(r.client_id))+'<br><span style="font-size:12px;color:var(--muted)">'+esc(cliPhone(r.client_id))+'</span></td>'+
         '<td>'+esc(r.item)+(r.extras?'<br><span style="font-size:12px;color:var(--muted)">'+esc(r.extras)+'</span>':'')+'</td>'+
         '<td>'+fmtDT(new Date(r.start_at))+'</td>'+
@@ -539,7 +540,7 @@
 
     cards.innerHTML=list.map(function(r){
       var rd=retDate(r), rk=dkey(rd), b=bal(r);
-      var cls = r.returned?'s-done':(rk<todayK?'s-pay':(rk===todayK?'s-ret':'s-active'));
+      var cls = r.returned?(b>0?'s-pay':'s-done'):(rk<todayK?'s-pay':(rk===todayK?'s-ret':'s-active'));
       return '<div class="rc2 '+cls+'">'+
         '<div class="rc2-top" onclick="toggleCard(this)"><div><div class="rc2-nm">'+esc(cliName(r.client_id))+'</div><div class="rc2-ph">'+esc(cliPhone(r.client_id))+'</div></div>'+
           '<div class="rc2-right">'+badge(r,rk)+'<span class="chev">▾</span></div></div>'+
