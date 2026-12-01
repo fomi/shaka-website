@@ -1,75 +1,372 @@
-# Shaka — Client check-in (Fase 1)
+# Shaka Fuerte, complete system documentation
 
-Sistema di registrazione clienti in loco per Shaka Fuerte.
-Stack: Cloudflare Pages + Pages Functions + D1. Costo: €0.
+This document describes the whole shaka-fuerte.com system: the public website, the
+client check in and back office, the infrastructure (hosting, domain, email, DNS), and
+the monitoring around it. It is a handover runbook: read it before changing anything,
+and keep it updated when you do.
 
-## File del pacchetto → dove vanno nel repo
+Last updated: 2026-12-01.
 
-```
-checkin.html                 -> URL:  /checkin      (il form, per il tablet)
-admin.html                   -> URL:  /admin        (lista clienti, protetta)
-functions/api/checkin.js     -> URL:  /api/checkin  (POST: salva il check-in)
-functions/api/clients.js     -> URL:  /api/clients  (GET: legge la lista, admin)
-schema.sql                   -> non pubblicato, si esegue una volta sul DB
-```
+Note on sources: the code and pages are the ground truth. Infrastructure details
+(domain, email, DNS) reflect how the system was built and should be checked against the
+live Cloudflare and Google dashboards if something looks off.
 
-Copia questi file nel repo del sito nuovo (stessa cartella dove stanno index.html ecc.),
-mantenendo la cartella `functions/api/`. Push → Cloudflare Pages fa il deploy da solo.
+---
 
-## Setup una tantum su Cloudflare
+## 1. Overview and architecture
 
-### 1. Crea il database D1
-Dashboard → Storage & Databases → D1 → **Create database** → nome: `shaka-clients`.
+Everything runs on Cloudflare, at zero or near zero cost.
 
-### 2. Collega il DB al progetto Pages
-Progetto Pages → Settings → Functions → **D1 database bindings** → Add:
-- Variable name: `DB`
-- D1 database: `shaka-clients`
+- **Static website**: plain HTML, CSS and JS, no framework. Multilingual (EN root,
+  plus `/es/`, `/it/`, `/de/`). Served by Cloudflare as static assets.
+- **Cloudflare Worker** (`worker.js`): one script for the dynamic parts (check in API,
+  admin and rental APIs, settings, emails, backup, health). It runs asset first: static
+  files are served directly, the Worker runs only for paths that are not a static file.
+  Anything it does not handle falls back to the assets via `env.ASSETS.fetch(request)`.
+- **Cloudflare D1** (`shaka-clients`): the SQLite database. Clients, rentals, a single
+  settings row, and a small `health_ping` service table.
+- **Brevo**: transactional email (welcome, review request, backup, health alerts).
+- **Cloudflare Turnstile**: anti spam on the public check in form.
+- **Cloudflare Access**: login and role protection for the admin and rental pages.
+- **Cron trigger**: fires the Worker on a schedule (reviews, backup, health).
 
-### 3. Turnstile (anti-spam, gratis)
-Dashboard → Turnstile → Add site (dominio del progetto, incluso `*.pages.dev`).
-Ottieni **Site key** (pubblica) e **Secret key** (segreta).
-- Metti la **Site key** in `checkin.html` al posto di `TURNSTILE_SITE_KEY_HERE`.
-- La **Secret key** va nei secrets (punto 4).
+Source lives in a public GitHub repo (`fomi/shaka-website`). Gio commits from VS Code;
+Cloudflare is connected to the repo and deploys `main` automatically on push. No build
+step, only finished files. `main` is production, `perf` is a preview branch for testing
+new features before they go live.
 
-### 4. Secrets (variabili d'ambiente)
-Progetto Pages → Settings → Environment variables → aggiungi (Production e Preview):
-- `TURNSTILE_SECRET` = la Secret key di Turnstile
-- `ADMIN_PASSWORD`   = una password forte a tua scelta (serve per aprire /admin)
+Key identifiers:
 
-Impostali come **Secret** (cifrati), non testo in chiaro.
+- D1 database: `shaka-clients`, id `f5fc77ac-e5cf-484e-87b2-629be9039cc3`.
+- Turnstile site key (public): `0x4AAAAAAFCNhiBH6MSifuXS`.
+- Email sender: `hello@shaka-fuerte.com`, reply to `info@shaka-fuerte.com`.
+- Cron: `0 */2 * * *` (every 2 hours), in `wrangler.jsonc`.
 
-### 5. Crea la tabella
-Da terminale, nella cartella del repo, con Wrangler installato e loggato
-(`npm i -g wrangler` poi `wrangler login`):
+---
 
-```
-npx wrangler d1 execute shaka-clients --remote --file=./schema.sql
-```
+## 2. Repository structure
 
-Fatto. Vai su `https://<tuo-progetto>.pages.dev/checkin`.
+Public pages (served to visitors), each also translated under `es/`, `it/`, `de/`:
 
-## URL finali
+- `index.html`, `school.html`, `shop.html`, `about.html`
+- `privacy.html`, `terms.html`, `cookie.html`
 
-- Tablet in spiaggia/negozio → `…/checkin`  (mettilo come segnalibro / home screen)
-- Tu, per vedere i clienti     → `…/admin`
-- Quando sposti il dominio, diventano `shaka-fuerte.com/checkin` e `/admin`.
+Tool pages (behind Cloudflare Access, not public):
 
-## Note importanti
+- `checkin-school.html`, `checkin-shop.html`: the kiosk check in forms (tablet).
+- `admin.html` (`/admin`): check ins table, rentals overview, CSV export, links to
+  Settings and System status.
+- `rental.html` (`/rental`): rental management for the shop counter.
+- `admin/settings.html` (`/admin/settings`): opening hours and promo bar.
+- `admin/health.html` (`/admin/health`): system status, test emails, backup.
+- `risposte.html`: ready made templates for replying to Google reviews.
 
-- **Consensi**: waiver + privacy obbligatori; marketing opzionale (colonna `marketing_consent`).
-  Il flag marketing è quello che in Fase 2 abiliterà la mail di benvenuto/recensione Google.
-- **Link legali**: il form punta a `/terms` e `/privacy`. Verifica che siano gli URL giusti
-  delle tue pagine legali sul sito nuovo; se differiscono, cambiali in `checkin.html`.
-- **Testo del waiver**: da far validare da un abogado/gestoría spagnola prima della produzione.
-- **Backup**: nessun backup automatico sul piano free. Esporta il CSV da /admin con regolarità
-  (in Fase 2 si può automatizzare un export settimanale via Cron Trigger).
-- **GDPR/retention**: definisci per quanto conservi i dati e una routine di cancellazione.
-  Da pianificare in Fase 2.
-- **Sicurezza admin**: /admin usa una singola password condivisa su HTTPS — ok per uso interno.
-  Upgrade consigliato più avanti: proteggere /admin e /api/clients con **Cloudflare Access** (gratis).
+Code and config:
 
-## Prossime fasi (non in questo pacchetto)
+- `worker.js`: the Worker (all API routes, emails, backup, health).
+- `wrangler.jsonc`: Worker config (name, D1 binding, cron). No secrets.
+- `css/style.css`: all site styles.
+- `js/site-data.js`: single source for hours, prices and promo on the public pages.
+- `js/forms.js`: contact form handling.
+- `schema.sql`, `migrate-add-*.sql`: database schema and migrations.
+- `_redirects`: 301 redirects from the old WordPress URLs to the new pages.
+- `sitemap.xml`, `robots.txt`: SEO.
+- `.assetsignore`: files not served publicly (worker, config, sql, md).
+- `.github/workflows/link-check.yml`: the automated link checker.
+- `fonts/`, `images/`, `icons/`: assets.
 
-- Fase 2: mail welcome + recensione Google (Resend), export CSV automatico, retention/cancellazione.
-- Fase 3: multilingua ES/IT/DE (le chip lingua e la colonna `lang` sono già predisposte).
+---
+
+## 3. The public website
+
+Four core pages (home, school, shop, about) plus three legal pages (privacy, terms,
+cookie), each in EN, ES, IT, DE: 28 pages in total. The translated pages share the same
+`js/site-data.js` and `css/style.css`; the language is read from the `<html lang>`
+attribute.
+
+### Design and brand
+
+- Colours: navy accent `#273043` (primary), dark `#1a212f`, off white backgrounds
+  (`#faf9f6`, `#f0ede8`, `#e0ddd8`), grey text (`#6e6e6e`, `#909090`), WhatsApp green
+  `#25d366`. Overall black and white with the navy accent.
+- Fonts, self hosted (not Google Fonts) as subsetted woff2 in `fonts/`, with metric
+  matched fallbacks to avoid layout shift: Bebas Neue 400 (display), Barlow Condensed
+  400/600/700 (headings), Barlow 400/600 and italic (body).
+
+### Performance
+
+- Self hosted subsetted fonts with `font-display: block` and preload of the hero font
+  (chosen over swap after the visible font flicker was rejected).
+- Critical CSS inlined, the rest of `style.css` loaded after.
+- Images compressed and served as WebP.
+- Hero carousels with real photos, FAQ accordions.
+- Result: Lighthouse around 91 (up from about 68 at the start), LCP around 3.5s.
+
+### SEO
+
+- Per page: meta description, `rel=canonical` to the shaka-fuerte.com URL, Open Graph
+  tags (title, description, url, image 1200x630 at `/images/og-image.jpg`), Twitter card.
+- Structured data (JSON-LD): FAQ schema on the pages with FAQs, and LocalBusiness schema
+  for both locations, verified against the Google listings.
+- `sitemap.xml` and `robots.txt` present, site verified in Google Search Console.
+- `_redirects` maps the old WordPress URLs (including per language slugs) to the new
+  structure with 301s, so old links and search results keep working.
+
+### Contact forms and maps
+
+- Contact forms use **Web3Forms**. They POST to `https://api.web3forms.com/submit` with
+  a public access key `2f9d7e15-bd84-440a-93be-74198fca3790`. This key is meant to live
+  in the page (it only routes the submission to the owner inbox, it cannot read past
+  submissions), so it is not a secret. Handling is in `js/forms.js`.
+- Google Maps uses click to load: the map is a static placeholder until the visitor
+  clicks, so no Google cookies are set until then. Present on home, school, shop, about.
+
+---
+
+## 4. Client check in
+
+Flow when a client fills the kiosk form:
+
+1. The tablet shows `checkin-school.html` or `checkin-shop.html`.
+2. The client enters name, email, phone (with country prefix) and picks an activity,
+   and ticks the consents (review, waiver, privacy).
+3. Turnstile produces a token that proves the submission is not a bot.
+4. The form POSTs to `/api/checkin`. The Worker verifies the token with
+   `TURNSTILE_SECRET`, then inserts the record into the `clients` table.
+5. Right after, if marketing consent was given, a welcome email is sent through Brevo in
+   the background (`ctx.waitUntil`), so it never blocks or breaks the check in.
+
+Consents are stored as flags on the client row. The consents are pre ticked on the form;
+see section 13 for the GDPR caveat.
+
+---
+
+## 5. Admin, rental and roles
+
+Protected by two Cloudflare Access applications (Zero Trust, one time PIN login, one
+month session):
+
+- **Shaka Admin**, covers `/admin`. Allowed: owner, rental, instructor.
+- **Shaka Rental**, covers `/rental`. Allowed: owner, rental.
+
+Inside the Worker the signed in email (header `Cf-Access-Authenticated-User-Email`) maps
+to a role:
+
+| Email | Role | Can do |
+|---|---|---|
+| fomigiorgix@gmail.com | owner | everything |
+| info@shaka-fuerte.com (Matteo) | rental | rentals read and write, settings, check ins read only |
+| shaka.center@gmail.com | instructor | check ins read only |
+
+The permission logic is `can(role, action)` in `worker.js`. CSV export, check in edit
+and delete, backup and the health page are owner only.
+
+Admin API routes: `/admin/api/me`, `/admin/api/clients`, `/admin/api/rentals`,
+`/admin/api/client-update`, `/admin/api/client-delete`, `/admin/api/settings`,
+`/admin/api/backup-now`, `/admin/api/health`, `/admin/api/test-welcome`,
+`/admin/api/test-review`.
+
+Rental API routes: `/rental/api/me`, `/rental/api/clients`, `/rental/api/rentals`,
+`/rental/api/rental`, `/rental/api/rental-delete`.
+
+Public routes: `/api/checkin`, `/api/settings`, `/unsubscribe`.
+
+Data model: `clients` holds the check ins (contact plus consents). `rentals` holds
+rental lines (one client, many lines): item, extras, start time, days, price, paid,
+notes, returned. Balance and return date are computed from start plus days times 24h.
+
+---
+
+## 6. Site settings (hours and promo)
+
+The page `/admin/settings` (owner and rental) manages, without a deploy:
+
+- **School hours**: single range plus optional closed days.
+- **Shop hours**: morning range, optional evening range (on/off), optional closed days.
+- **Closed days**: multiple per week, for school and shop.
+- **Holiday closures**: date ranges (from, to inclusive) for school, shop or both.
+  During an active range the public pages show "closed for holidays, reopening DD/MM".
+- **Promo bar**: on/off, end date, button link, text and button label in 4 languages.
+
+Technically: settings are a single JSON row (id = 1) in the `settings` table.
+`GET /api/settings` is public, `POST /admin/api/settings` saves (owner and rental,
+validated). `js/site-data.js` fetches `/api/settings` on every public page and applies
+it, with the hard coded values in the file as fallback if the fetch fails.
+
+Google Business hours are NOT synced. When you change hours here, update Google Business
+by hand. The settings page shows a reminder.
+
+---
+
+## 7. Automatic emails
+
+Through Brevo, from `hello@shaka-fuerte.com`, reply to `info@shaka-fuerte.com`.
+
+- **Welcome email**: immediately on check in, to clients with marketing consent.
+- **Review request**: 48 hours after check in, only to marketing opt ins not yet
+  emailed, only between 09:00 and 20:00 Canary time, with a point specific Google review
+  link and an unsubscribe link. Batches of up to 40 per cron run (`sendReviewBatch`).
+
+The cron drives the review batch every 2 hours and also triggers the weekly backup and
+the daily health check (sections 8 and 9).
+
+---
+
+## 8. Backup
+
+Cloudflare D1 has **Time Travel**: automatic 30 day point in time recovery, built in.
+That is the internal safety net.
+
+On top, an **off platform weekly backup**:
+
+- Every Monday 06:00 UTC the Worker exports `clients` and `rentals` to JSON and emails
+  it to `info@shaka-fuerte.com` via Brevo. Subject starts with `[Backup Shaka]`. The
+  attachment is a `.txt` file (JSON inside, because Brevo does not accept `.json`).
+- Manual backup any time: the "Backup now" button on `/admin/health` (owner), or
+  `GET /admin/api/backup-now`.
+- Each successful backup records its timestamp in `health_ping`, so the health check can
+  flag a stale backup.
+
+To restore: the JSON contains every client and rental record, reimport into D1 via the
+D1 console or wrangler. For a recent accidental change, prefer D1 Time Travel.
+
+---
+
+## 9. Monitoring
+
+Three layers, no blind spot.
+
+**Inside (does the system work)**
+- Daily health check at 04:00 UTC: the Worker runs all checks and emails an alert to
+  `info@shaka-fuerte.com` (subject `[Shaka ALLARME]`) only if something is red. It also
+  pings the external heartbeat.
+- Checks: D1 read and write, Brevo account and credits, presence of `BREVO_API_KEY` and
+  `TURNSTILE_SECRET`, email DNS records (DKIM brevo1 and brevo2, DMARC, MX), WhatsApp
+  number and info email correct on the homepage, a guard against a drop in the client
+  count, and the age of the last backup.
+- System status page `/admin/health` (owner): live green/red panel, buttons to send a
+  test welcome and test review email, a manual backup button, links to the check in
+  forms. Endpoint `GET /admin/api/health`.
+
+**Outside (is the site reachable)**, UptimeRobot free, three monitors, email to info@:
+1. HTTP(s) on `https://shaka-fuerte.com`: site up, catches Worker down, DNS, domain,
+   expired certificate, full outage.
+2. Keyword on `/admin`, keyword `Shop Rentals`, alert when it EXISTS: tripwire for the
+   admin becoming public if Access ever fails.
+3. Keyword on `/api/settings`, keyword `hours`, alert when it does NOT exist: confirms
+   the Worker (not just static files) is alive.
+
+UptimeRobot certificate and domain expiry widgets are paid and not used: Cloudflare auto
+renews the certificate, the domain has auto renew, and an actual failure trips monitor 1.
+
+**Worst case (is the automation running)**, healthchecks.io free: an external heartbeat.
+The daily run pings it; if the Worker or cron stop, the ping stops and healthchecks
+alerts after 1 day plus 6 hours grace. The ping URL is the `HEALTHCHECK_URL` secret.
+
+**Links**, GitHub Action (`.github/workflows/link-check.yml`): on every push to `main`
+and every Monday, lychee scans the public pages in all 4 languages and fails (emailing
+the pusher) on a broken link. Google review links, WhatsApp links and the Web3Forms
+endpoint are excluded (they block or reject bots); they are covered by the health check
+and the test buttons instead.
+
+### What to do when an alert fires
+
+- **UptimeRobot "Shaka sito" down**: the public site is unreachable. Check Cloudflare
+  status and the Worker deployment, and whether the domain and DNS are fine.
+- **UptimeRobot "admin protetto" incident**: the admin page is public. Check Cloudflare
+  Access is still protecting `/admin`. Urgent, it exposes client data.
+- **UptimeRobot "API worker" down**: the Worker is failing on API routes. Check the last
+  deploy and the Worker logs in Cloudflare.
+- **`[Shaka ALLARME]` email**: open `/admin/health` for the detail. A red DNS line means
+  an email record changed; a red Brevo line means the key or credits; a red D1 line means
+  the database; a client count drop means possible mass deletion (check and restore).
+- **healthchecks alert (check is down)**: no ping arrived, the whole automation may be
+  stopped. Check the Worker and the cron trigger in Cloudflare.
+- **GitHub Action red**: a link is broken. Open the Actions run, see which URL and page,
+  fix and push.
+
+---
+
+## 10. Infrastructure
+
+**Hosting and deploy**
+- Cloudflare, Workers with static assets. GitHub `fomi/shaka-website` is connected;
+  pushing to `main` deploys production automatically. `perf` branch builds a preview URL
+  for testing before going live. No CI build step.
+
+**Domain**
+- `shaka-fuerte.com` on Cloudflare Registrar (transferred from a SiteGround account),
+  about 10 USD a year at cost, auto renew on. DNS is on Cloudflare.
+
+**Email**
+- Receiving: Google Workspace (Business Starter, annual), a dedicated org for the domain,
+  Gio super admin (`admin@shaka-fuerte.com`), the working mailbox is the `info@` alias.
+  MX points to Google, DKIM active, DMARC at p=quarantine.
+- Sending (transactional): Brevo, from `hello@shaka-fuerte.com`, with its own domain
+  authentication (DKIM records `brevo1._domainkey` and `brevo2._domainkey`) separate from
+  the Google Workspace receiving setup. The health check watches these DNS records.
+
+**DNS (on Cloudflare), the email critical records**
+- MX to Google, SPF, DKIM for Google and for Brevo, DMARC. If any of these change, email
+  deliverability degrades silently, which is why the daily health check verifies them.
+
+**Google Business**
+- Two listings: School (Costa Calma beach) and Shop (C.C. Botánico), each linked to the
+  matching page (`/school.html`, `/shop.html`). The review links they expose are the ones
+  used by the review request email.
+
+---
+
+## 11. Secrets and Cloudflare configuration
+
+Secrets live only as Cloudflare Worker secrets (encrypted), never in the repo:
+
+- `BREVO_API_KEY`: the Brevo API key (`xkeysib-...`). All emails.
+- `TURNSTILE_SECRET`: the Turnstile secret key. Verifies check in submissions.
+- `HEALTHCHECK_URL`: the healthchecks.io ping URL. Enables the external heartbeat.
+
+Public, non secret config (fine in the repo): the D1 `database_id`, the Turnstile site
+key, the cron expression, the review links, the Web3Forms access key.
+
+Set a secret: Cloudflare, Workers and Pages, `shaka-website`, Settings, Variables and
+Secrets, add a Secret with the exact name.
+
+Cron logic in the `scheduled` handler of `worker.js`: the cron fires every 2 hours and
+always runs the review batch; on Monday at 06:00 UTC it also runs the backup; at 04:00
+UTC any day it also runs the daily health check (04:00 is outside the review window, so
+the run stays light).
+
+---
+
+## 12. Common operations
+
+- **Change hours, closed days, holidays or promo**: `/admin/settings`, edit, save. Live
+  in seconds, no deploy. Update Google Business by hand.
+- **Backup now**: `/admin/health`, "Backup now".
+- **Send a test email**: `/admin/health`, pick address, language, point, send.
+- **Check system status**: `/admin/health`, or `/admin/api/health` for raw JSON.
+- **After any deploy**: open `/admin/health`, confirm green. Hard refresh if a change
+  does not show (static files can be cached).
+- **Change a contact (WhatsApp, email) on the site**: also update the `whatsapp` and
+  `info_email` constants in the health block of `worker.js`, or that check goes red.
+- **Restore a backup**: see section 8.
+- **Preview a risky change**: use the `perf` branch, check its preview URL, then merge to
+  `main`.
+
+---
+
+## 13. Notes and open items
+
+- **GDPR, pre ticked consents**: the check in consents, marketing included, are pre
+  ticked. A pre ticked marketing consent is weak and contestable under GDPR. To be fully
+  compliant, leave marketing to be ticked by hand, and store when consent was given and
+  which policy version was in force. Open decision.
+- **Retention policy**: no automatic deletion of old client data yet. Define a retention
+  period and prune old records automatically. To do.
+- **Data subject requests**: single client deletion exists in the admin; a targeted
+  export of one client's data does not. To do.
+- **Processors and records**: Cloudflare, Brevo and Google are data processors. Accept
+  their standard data processing agreements, and keep a short record of processing (what
+  data, why, where, how long).
+- **Old mail import**: mail from the previous SiteGround host was still to be imported and
+  SiteGround closed only after. Verify this was completed.
