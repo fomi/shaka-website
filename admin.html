@@ -52,7 +52,7 @@
   .stat{background:var(--surface);border:2px solid var(--line);border-radius:13px;padding:12px 18px}
   .stat .n{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
   .stat .l{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-  .stat.warn .n{color:var(--st-return)} .stat.bad .n{color:var(--danger)}
+  .stat.warn .n{color:var(--st-return)} .stat.bad .n{color:var(--danger)} .stat.pick .n{color:var(--accent)}
 
   .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
   .toggle{display:inline-flex;background:var(--surface);border:2px solid var(--line-strong);border-radius:12px;padding:4px;gap:4px;flex-wrap:wrap}
@@ -289,7 +289,7 @@
       gate:"Sessione non valida o non autorizzata. Ricarica la pagina.",
       nav_health:"Stato sistema ›", nav_settings:"Impostazioni sito ›", nav_refresh:"Aggiorna",
       rentals_title:"Noleggi shop", rentals_open:"Apri /rental ›", rentals_sub:"Materiale fuori e pagamenti aperti.",
-      st_collect:"Da incassare oggi", st_rettoday:"Da restituire oggi", st_overdue:"Fuori tempo", st_tocomplete:"Da completare",
+      st_collect:"Da incassare oggi", st_picktoday:"Da ritirare oggi", st_rettoday:"Restituzioni oggi", st_overdue:"Fuori tempo", st_tocomplete:"Nuovi clienti da completare",
       cat_all:"Tutti", cat_todo:"Da completare", cat_active:"Attivo", cat_done:"Terminato", b_tocomplete:"Da completare",
       sub_all:"Tutti", sub_pay:"Da pagare", sub_return:"Da restituire",
       th_client:"Cliente", th_gear:"Materiale", th_pickup:"Ritiro", th_return:"Restituzione",
@@ -316,7 +316,7 @@
       gate:"Session invalid or not authorized. Reload the page.",
       nav_health:"System status ›", nav_settings:"Site settings ›", nav_refresh:"Refresh",
       rentals_title:"Shop Rentals", rentals_open:"Open /rental ›", rentals_sub:"Gear still out and open payments.",
-      st_collect:"To collect today", st_rettoday:"Returns today", st_overdue:"Overdue", st_tocomplete:"To complete",
+      st_collect:"To collect today", st_picktoday:"To pick up today", st_rettoday:"Returns today", st_overdue:"Overdue", st_tocomplete:"New clients to complete",
       cat_all:"All", cat_todo:"To complete", cat_active:"Active", cat_done:"Finished", b_tocomplete:"To complete",
       sub_all:"All", sub_pay:"To pay", sub_return:"To return",
       th_client:"Client", th_gear:"Gear", th_pickup:"Pickup", th_return:"Return",
@@ -434,7 +434,8 @@
     var pick={}, ret={}, over={}, todayK=dkey(new Date());
     rentalsData.forEach(function(r){
       var sk=dkey(new Date(r.start_at)); pick[sk]=(pick[sk]||0)+1;
-      if(!r.returned){ var rk=dkey(retDate(r)); ret[rk]=(ret[rk]||0)+1; if(rk<todayK) over[rk]=(over[rk]||0)+1; }
+      var rk=dkey(retDate(r)); ret[rk]=(ret[rk]||0)+1;        // opzione A: restituzioni sempre mostrate
+      if(!r.returned && rk<todayK) over[rk]=(over[rk]||0)+1;  // rosso solo se scaduto e non ancora rientrato
     });
     var first=new Date(calY,calM,1), start=(first.getDay()+6)%7, dim=new Date(calY,calM+1,0).getDate();
     var wd=T[lang].wd, cells='';
@@ -461,8 +462,9 @@
   document.getElementById('refreshBtn').addEventListener('click', function(){ load().catch(function(){}); });
   function renderRentals(){
     var now=new Date(), todayK=dkey(now);
-    var collectToday=0, retToday=0, overdue=0;
+    var collectToday=0, retToday=0, pickToday=0, overdue=0;
     rentalsData.forEach(function(r){
+      if(dkey(new Date(r.start_at))===todayK) pickToday++;
       if(!r.returned){ var rk=dkey(retDate(r));
         if(rk===todayK){ retToday++; if(bal(r)>0) collectToday+=bal(r); }
         else if(rk<todayK) overdue++;
@@ -471,8 +473,9 @@
     var tc=toComplete();
     document.getElementById('rstats').innerHTML=
       '<div class="stat todo"><div class="n">'+tc.length+'</div><div class="l">'+t('st_tocomplete')+'</div></div>'+
-      '<div class="stat"><div class="n">'+eur(collectToday)+'</div><div class="l">'+t('st_collect')+'</div></div>'+
+      '<div class="stat pick"><div class="n">'+pickToday+'</div><div class="l">'+t('st_picktoday')+'</div></div>'+
       '<div class="stat warn"><div class="n">'+retToday+'</div><div class="l">'+t('st_rettoday')+'</div></div>'+
+      '<div class="stat"><div class="n">'+eur(collectToday)+'</div><div class="l">'+t('st_collect')+'</div></div>'+
       '<div class="stat bad"><div class="n">'+overdue+'</div><div class="l">'+t('st_overdue')+'</div></div>';
 
     // day filter bar
