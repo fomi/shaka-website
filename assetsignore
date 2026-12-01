@@ -5,9 +5,6 @@ wrangler.jsonc
 wrangler.toml
 wrangler.json
 .assetsignore
-schema.sql
 *.sql
-README-checkin.md
-README-system.md
 *.md
 functions
