@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Stato sistema · Shaka</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+  :root{
+    color-scheme: light;
+    --ground:#dbe3ea; --surface:#ffffff; --surface-2:#eef3f7;
+    --ink:#0d141c; --ink-soft:#2c3a49; --muted:#465767;
+    --line:#9fb0bf; --line-strong:#6f8393;
+    --cta:#1d2635; --cta-ink:#ffffff; --accent:#0a6a72; --accent-soft:#dff0f0;
+    --ok:#1d7a4d; --ok-soft:#d8efe2; --bad:#a5301c; --bad-soft:#f6ddd7;
+  }
+  *{box-sizing:border-box} html,body{margin:0}
+  body{background:var(--ground);color:var(--ink);
+    font-family:"Atkinson Hyperlegible", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size:17px;line-height:1.45;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:760px;margin:0 auto;padding-inline:20px;padding-block:22px 72px}
+  h1{font-size:26px;font-weight:700;margin:0 0 2px}
+  h2{font-size:19px;font-weight:700;margin:0 0 10px}
+  .sub{color:var(--ink-soft);font-size:15px;margin:0 0 16px}
+  .head-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+  .btn{font:inherit;font-weight:700;font-size:16px;background:var(--cta);color:var(--cta-ink);border:none;border-radius:11px;padding:12px 16px;cursor:pointer;text-decoration:none;display:inline-block;min-height:48px}
+  .btn:hover{filter:brightness(1.1)} .btn[disabled]{opacity:.55;cursor:default}
+  .btn.ghost{background:var(--surface);color:var(--ink);border:2px solid var(--line-strong)}
+  .card{background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:20px;margin-bottom:18px}
+  .banner{border-radius:12px;padding:12px 15px;font-weight:700;margin-bottom:14px}
+  .banner.ok{background:var(--ok-soft);color:var(--ok)}
+  .banner.bad{background:var(--bad-soft);color:var(--bad)}
+  .checks{list-style:none;margin:0;padding:0}
+  .checks li{display:flex;gap:11px;align-items:flex-start;padding:9px 0;border-top:2px solid var(--surface-2)}
+  .checks li:first-child{border-top:none}
+  .dot{flex:0 0 auto;width:14px;height:14px;border-radius:50%;margin-top:5px}
+  .dot.ok{background:var(--ok)} .dot.bad{background:var(--bad)}
+  .cname{font-weight:700} .cdetail{color:var(--muted);font-size:14px}
+  .row{display:flex;gap:14px;flex-wrap:wrap}
+  .field{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+  .field.grow{flex:1;min-width:150px}
+  label{font-weight:700;font-size:14px}
+  input,select{width:100%;font:inherit;font-size:17px;color:var(--ink);background:var(--surface);border:2px solid var(--line-strong);border-radius:11px;padding:11px 12px;min-height:50px}
+  input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 28%,transparent)}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .msg{font-weight:700;font-size:15px;min-height:1px;margin-top:12px}
+  .msg.ok{color:var(--ok)} .msg.bad{color:var(--bad)}
+  .note{color:var(--muted);font-size:14px;margin:0 0 6px}
+  .login{max-width:440px;margin:60px auto;background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:26px;text-align:center}
+  [hidden]{display:none!important}
+  .muted{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="login" id="gate" hidden>
+    <h1>Stato sistema</h1>
+    <p class="sub" id="gateMsg" style="margin:10px 0 0">Sessione non valida o non autorizzata.</p>
+  </div>
+
+  <div id="app" hidden>
+    <div class="head-row">
+      <div>
+        <h1>Stato sistema</h1>
+        <p class="sub" style="margin:0">Controllo dal vivo e invii di prova. Riservato a te.</p>
+      </div>
+      <a class="btn ghost" href="/admin">‹ Torna all'admin</a>
+    </div>
+
+    <!-- STATO -->
+    <div class="card">
+      <div class="head-row" style="margin-bottom:12px">
+        <h2 style="margin:0">Controllo salute</h2>
+        <button class="btn ghost" id="recheck" type="button">Ricontrolla</button>
+      </div>
+      <div id="statusBox"><p class="note">Controllo in corso…</p></div>
+    </div>
+
+    <!-- EMAIL DI PROVA -->
+    <div class="card">
+      <h2>Email di prova</h2>
+      <p class="note">Invia una email reale di benvenuto o recensione all'indirizzo scelto, per verificare invio e resa grafica.</p>
+      <div class="row">
+        <div class="field grow"><label for="to">Invia a</label><input type="text" id="to" value="info@shaka-fuerte.com"></div>
+        <div class="field"><label for="lang">Lingua</label>
+          <select id="lang"><option value="it">Italiano</option><option value="en">English</option><option value="es">Español</option><option value="de">Deutsch</option></select>
+        </div>
+        <div class="field"><label for="point">Punto (recensione)</label>
+          <select id="point"><option value="school">Scuola</option><option value="shop">Negozio</option></select>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="btnWelcome" type="button">Invia benvenuto di prova</button>
+        <button class="btn" id="btnReview" type="button">Invia recensione di prova</button>
+      </div>
+      <div class="msg" id="mailMsg"></div>
+    </div>
+
+    <!-- BACKUP -->
+    <div class="card">
+      <h2>Backup del database</h2>
+      <p class="note">Invia subito una copia completa di clienti e noleggi a info@shaka-fuerte.com. Il backup automatico resta ogni lunedì.</p>
+      <div class="actions">
+        <button class="btn" id="btnBackup" type="button">Backup ora</button>
+      </div>
+      <div class="msg" id="backupMsg"></div>
+    </div>
+
+    <!-- FORM DEL SITO -->
+    <div class="card" style="margin-bottom:22px">
+      <h2>Form del sito</h2>
+      <p class="note">Il test completo del form passa da Turnstile, quindi si prova a mano: apri una pagina di check in, compila e invia, poi controlla che la riga arrivi nell'admin.</p>
+      <div class="actions">
+        <a class="btn ghost" href="/checkin-school" target="_blank">Apri check in scuola</a>
+        <a class="btn ghost" href="/checkin-shop" target="_blank">Apri check in negozio</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+  function renderStatus(r){
+    var box=$('statusBox');
+    if(!r){ box.innerHTML='<p class="msg bad">Controllo non riuscito. Ricarica.</p>'; return; }
+    var bad=(r.checks||[]).filter(function(c){return !c.ok;}).length;
+    var when=''; try{ when=new Date(r.generated_at).toLocaleString('it-IT'); }catch(e){}
+    var h = '<div class="banner '+(r.ok?'ok':'bad')+'">'+(r.ok?'Tutto verde':(bad+' controllo/i da verificare'))+'</div>';
+    h += '<ul class="checks">';
+    (r.checks||[]).forEach(function(c){
+      h += '<li><span class="dot '+(c.ok?'ok':'bad')+'"></span><span><span class="cname">'+esc(c.name)+'</span>'+(c.detail?'<br><span class="cdetail">'+esc(c.detail)+'</span>':'')+'</span></li>';
+    });
+    h += '</ul>';
+    if(r.counts) h += '<p class="note" style="margin-top:12px">Clienti '+r.counts.clients+', noleggi '+r.counts.rentals+(when?('. Controllato '+when):'')+'</p>';
+    box.innerHTML=h;
+  }
+  function loadStatus(){
+    $('statusBox').innerHTML='<p class="note">Controllo in corso…</p>';
+    fetch('/admin/api/health').then(function(r){ return r.json(); }).then(renderStatus).catch(function(){ renderStatus(null); });
+  }
+  $('recheck').addEventListener('click', loadStatus);
+
+  function sendTest(kind, btn){
+    var old=btn.textContent; btn.disabled=true; btn.textContent='Invio…';
+    var q='?to='+encodeURIComponent($('to').value)+'&lang='+encodeURIComponent($('lang').value)+'&point='+encodeURIComponent($('point').value);
+    fetch('/admin/api/test-'+kind+q).then(function(r){ return r.json(); }).then(function(res){
+      var m=$('mailMsg');
+      if(res&&res.ok){ m.className='msg ok'; m.textContent='Email '+(kind==='review'?'recensione':'benvenuto')+' inviata a '+res.to+'. Controlla la casella.'; }
+      else { m.className='msg bad'; m.textContent='Invio non riuscito'+(res&&res.status?(' (HTTP '+res.status+')'):'')+'. Riprova.'; }
+    }).catch(function(){ $('mailMsg').className='msg bad'; $('mailMsg').textContent='Invio non riuscito. Riprova.'; })
+    .then(function(){ btn.disabled=false; btn.textContent=old; });
+  }
+  $('btnWelcome').addEventListener('click', function(){ sendTest('welcome', this); });
+  $('btnReview').addEventListener('click', function(){ sendTest('review', this); });
+
+  function doBackup(){
+    if(!confirm('Inviare ora un backup del database a info@shaka-fuerte.com?')) return;
+    var b=$('btnBackup'); var old=b.textContent; b.disabled=true; b.textContent='Invio…';
+    fetch('/admin/api/backup-now').then(function(r){ return r.json(); }).then(function(res){
+      var m=$('backupMsg');
+      if(res&&res.ok){ m.className='msg ok'; m.textContent='Backup inviato a '+res.to+'. Clienti '+res.counts.clients+', noleggi '+res.counts.rentals+'.'; }
+      else { m.className='msg bad'; m.textContent='Backup non riuscito. Riprova tra poco.'; }
+    }).catch(function(){ $('backupMsg').className='msg bad'; $('backupMsg').textContent='Backup non riuscito. Riprova tra poco.'; })
+    .then(function(){ b.disabled=false; b.textContent=old; });
+  }
+  $('btnBackup').addEventListener('click', doBackup);
+
+  // init: solo owner
+  function blocked(msg){ $('gateMsg').textContent=msg; $('gate').hidden=false; }
+  fetch('/admin/api/me').then(function(r){ if(!r.ok) throw 'auth'; return r.json(); })
+    .then(function(me){
+      if(me.role!=='owner'){ blocked('Questa pagina è riservata a Giorgio.'); return; }
+      $('app').hidden=false; loadStatus();
+    })
+    .catch(function(){ blocked('Sessione non valida o non autorizzata. Ricarica la pagina.'); });
+})();
+</script>
+</body>
+</html>

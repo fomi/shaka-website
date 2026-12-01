@@ -815,6 +815,22 @@ async function handleHealth(request, env) {
   return json(r, r.ok ? 200 : 503);
 }
 
+// Invio di una email di prova (solo owner): GET /admin/api/test-welcome | /admin/api/test-review
+async function handleTestEmail(request, env, kind) {
+  const u = getUser(request);
+  if (u.role !== 'owner') return json({ error: 'forbidden' }, 403);
+  const url = new URL(request.url);
+  const to = (url.searchParams.get('to') || BACKUP_TO).trim();
+  const lang = url.searchParams.get('lang') || 'it';
+  const point = url.searchParams.get('point') === 'shop' ? 'shop' : 'school';
+  const client = { id: 0, first_name: 'Test', email: to, point: point, lang: lang };
+  try {
+    const mail = kind === 'review' ? await reviewEmail(env, client) : welcomeEmail(client);
+    const r = await sendBrevo(env, to, 'Test', '[TEST] ' + mail.subject, mail.html);
+    return json({ ok: !!(r && r.ok), to: to, kind: kind, status: r && r.status });
+  } catch (e) { return json({ ok: false, error: 'server' }, 500); }
+}
+
 // ---- Entry -----------------------------------------------------------------
 export default {
   async fetch(request, env, ctx) {
@@ -868,6 +884,14 @@ export default {
       if (p === '/admin/api/health') {
         if (m !== 'GET') return json({ error: 'method_not_allowed' }, 405);
         return await handleHealth(request, env);
+      }
+      if (p === '/admin/api/test-welcome') {
+        if (m !== 'GET') return json({ error: 'method_not_allowed' }, 405);
+        return await handleTestEmail(request, env, 'welcome');
+      }
+      if (p === '/admin/api/test-review') {
+        if (m !== 'GET') return json({ error: 'method_not_allowed' }, 405);
+        return await handleTestEmail(request, env, 'review');
       }
 
       // Rental (behind Access app "Shaka Rental")
