@@ -8,4 +8,6 @@ wrangler.json
 schema.sql
 *.sql
 README-checkin.md
+README-system.md
+*.md
 functions
