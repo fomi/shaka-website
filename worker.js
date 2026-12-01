@@ -692,11 +692,6 @@ async function doh(name, type) {
     return { ok: j.Status === 0, answers: (j.Answer || []).map(function (a) { return a.data || ''; }) };
   } catch (e) { return { ok: false, answers: [] }; }
 }
-async function urlAlive(url) {
-  try { const r = await fetch(url, { method: 'GET', redirect: 'follow' }); return r.status < 400; }
-  catch (e) { return false; }
-}
-
 // Esegue tutti i controlli e ritorna { ok, checks[] }.
 async function runHealthChecks(env) {
   const checks = [];
@@ -745,11 +740,7 @@ async function runHealthChecks(env) {
     add('Email in homepage', html.indexOf(HEALTH.info_email) >= 0, HEALTH.info_email);
   } catch (e) { add('Contatti in homepage', false, 'homepage non leggibile'); }
 
-  // 6. Link recensioni vivi
-  add('Link recensione scuola', await urlAlive(REVIEW_LINKS.school), REVIEW_LINKS.school);
-  add('Link recensione shop', await urlAlive(REVIEW_LINKS.shop), REVIEW_LINKS.shop);
-
-  // 7. Guardia crollo conteggi e ultimo backup
+  // 6. Guardia crollo conteggi e ultimo backup
   try {
     const prev = await env.DB.prepare('SELECT last_clients, last_backup FROM health_ping WHERE id=1').first();
     const prevClients = prev && prev.last_clients != null ? prev.last_clients : null;
