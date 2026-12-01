@@ -175,6 +175,14 @@
   .rc2.s-ret{background:var(--st-return-s);border-color:color-mix(in srgb,var(--st-return) 38%,var(--line))}
   .rc2.s-active{background:var(--st-active-s);border-color:color-mix(in srgb,var(--st-active) 32%,var(--line))}
   .rc2.s-todo{background:#dbeafe;border-color:#9bc0e8}
+  .rc2-call{display:flex;gap:14px;margin-top:5px}
+  .rc2-call a{margin-top:0;padding:0;border:none;background:none;font-size:13px;font-weight:700;color:var(--accent);text-decoration:none}
+  .rc2-call a:hover{text-decoration:underline}
+  .rc2-gear{color:var(--ink);font-weight:600}
+  .rc2-ic{display:inline-flex;gap:9px;vertical-align:middle;margin-right:3px}
+  .rc2-ic a{display:inline-flex;align-items:center;color:var(--accent);line-height:0}
+  .rc2-ic a.wa{color:#25d366}
+  .rc2-ic svg{width:1.25em;height:1.25em;display:block}
 
   @media(max-width:700px){
     .wrap{padding-inline:12px}
@@ -295,7 +303,7 @@
       th_client:"Cliente", th_gear:"Materiale", th_pickup:"Ritiro", th_return:"Restituzione",
       th_price:"Prezzo", th_paid:"Pagato", th_balance:"Saldo", th_actions:"Azioni",
       b_returned:"Restituito", b_overdue:"Scaduto", b_today:"Oggi", open_rental:"Apri in /rental ›", nothing:"Niente qui.",
-      cal_pick:"Ritiri", cal_ret:"Restituzioni", cal_over:"Scaduti",
+      cal_pick:"Ritiri", cal_ret:"Restituzioni", cal_over:"Scaduti", th_notes:"Note",
       day_label:"Giorno", day_clear:"Mostra tutti",
       months:["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"],
       wd:["Lun","Mar","Mer","Gio","Ven","Sab","Dom"],
@@ -322,7 +330,7 @@
       th_client:"Client", th_gear:"Gear", th_pickup:"Pickup", th_return:"Return",
       th_price:"Price", th_paid:"Paid", th_balance:"Balance", th_actions:"Actions",
       b_returned:"Returned", b_overdue:"Overdue", b_today:"Today", open_rental:"Open in /rental ›", nothing:"Nothing here.",
-      cal_pick:"Pickups", cal_ret:"Returns", cal_over:"Overdue",
+      cal_pick:"Pickups", cal_ret:"Returns", cal_over:"Overdue", th_notes:"Notes",
       day_label:"Day", day_clear:"Show all",
       months:["January","February","March","April","May","June","July","August","September","October","November","December"],
       wd:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],
@@ -542,13 +550,16 @@
       var rd=retDate(r), rk=dkey(rd), b=bal(r);
       var cls = r.returned?(b>0?'s-pay':'s-done'):(rk<todayK?'s-pay':(rk===todayK?'s-ret':'s-active'));
       return '<div class="rc2 '+cls+'">'+
-        '<div class="rc2-top" onclick="toggleCard(this)"><div><div class="rc2-nm">'+esc(cliName(r.client_id))+'</div><div class="rc2-ph">'+esc(cliPhone(r.client_id))+'</div></div>'+
+        '<div class="rc2-top" onclick="toggleCard(this)"><div><div class="rc2-nm">'+esc(cliName(r.client_id))+'</div>'+
+          '<div class="rc2-ph">'+callIcons(cliPhone(r.client_id))+(r.item?' <span class="rc2-gear">'+esc(r.item)+'</span>':'')+'</div></div>'+
           '<div class="rc2-right">'+badge(r,rk)+'<span class="chev">▾</span></div></div>'+
         '<div class="rc2-body">'+
+          '<div class="rc2-row"><span class="k">'+t('th_phone')+'</span><span>'+esc(cliPhone(r.client_id)||'—')+'</span></div>'+
           '<div class="rc2-row"><span class="k">'+t('th_gear')+'</span><span>'+esc(r.item)+(r.extras?' · '+esc(r.extras):'')+'</span></div>'+
           '<div class="rc2-row"><span class="k">'+t('th_pickup')+'</span><span>'+fmtDT(new Date(r.start_at))+'</span></div>'+
           '<div class="rc2-row"><span class="k">'+t('th_return')+'</span><span>'+(r.returned?t('b_returned'):fmtDT(rd))+'</span></div>'+
           '<div class="rc2-row"><span class="k">'+t('th_balance')+'</span><span style="'+(b>0?'color:var(--danger);font-weight:700':'')+'">'+eur(b)+' · '+eur(r.paid)+'/'+eur(r.price)+'</span></div>'+
+          (r.notes?'<div class="rc2-row"><span class="k">'+t('th_notes')+'</span><span>'+esc(r.notes)+'</span></div>':'')+
           '<a class="chip" href="/rental?c='+r.client_id+'">'+t('open_rental')+'</a>'+
         '</div></div>';
     }).join('');
@@ -572,6 +583,9 @@
     if(list.indexOf(chosen)>=0) sel.value=chosen;
   }
   function phoneChips(p){ return '<a class="chip" href="'+telHref(p)+'">'+t('call')+'</a><a class="chip" href="'+waHref(p)+'" target="_blank" rel="noopener">'+t('wa')+'</a>'; }
+  var SVG_TEL='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.4c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.4 0 .8-.3 1l-2.1 2.2z"/></svg>';
+  var SVG_WA='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 00-8.6 15l-1.4 5 5.1-1.3A10 10 0 1012 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1120.2 12 8.2 8.2 0 0112 20.2zm4.6-6.1c-.3-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-2-1.2 7.4 7.4 0 01-1.4-1.7c-.1-.3 0-.4.1-.5l.4-.5.3-.4v-.4c0-.1-.6-1.4-.8-1.9s-.4-.4-.6-.4h-.5a1 1 0 00-.7.3A2.9 2.9 0 006 8.8c0 1.7 1.2 3.3 1.4 3.6s2.4 3.7 5.9 5.1c.8.4 1.5.6 2 .7.8.3 1.6.2 2.2.1.7-.1 1.5-.6 1.7-1.2s.2-1.1.2-1.2z"/></svg>';
+  function callIcons(p){ if(!p) return ''; return '<span class="rc2-ic" onclick="event.stopPropagation()"><a href="'+telHref(p)+'" aria-label="'+t('call')+'">'+SVG_TEL+'</a><a class="wa" href="'+waHref(p)+'" target="_blank" rel="noopener" aria-label="'+t('wa')+'">'+SVG_WA+'</a></span>'; }
   function rowHtml(c){
     var mk=c.marketing_consent?'<span class="pill yes">'+t('yes')+'</span>':'<span class="pill">'+t('no')+'</span>';
     var parts=c.participants?esc(c.participants).replace(/\n/g,'<br>'):'<span style="color:var(--muted)">—</span>';
@@ -592,19 +606,23 @@
     '</tr>';
   }
   function cardHtml(c){
-    function f(k,v){ return '<div class="rc-field"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>'; }
     var parts=c.participants?esc(c.participants).replace(/\n/g,'<br>'):'<span style="color:var(--muted)">—</span>';
-    var email=c.email?'<a href="mailto:'+esc(c.email)+'">'+esc(c.email)+'</a>':'—';
-    return '<div class="rcard">'+
-      '<div class="rc-top"><span class="rc-name">'+esc(c.first_name)+' '+esc(c.last_name)+'</span>'+
-        '<span class="rc-tags">'+pointPill(c.point)+'<span class="pill">'+esc(c.lang||'').toUpperCase()+'</span></span></div>'+
-      '<div class="rc-date">'+esc(fmtDate(c.created_at))+'</div>'+
-      f(t('th_email'),email)+
-      f(t('th_phone'), esc(c.phone||'')+'<div class="inline-actions">'+phoneChips(c.phone)+'</div>')+
-      f(t('th_activity'), esc(c.activity))+
-      f(t('th_participants'), parts)+
-      (role==='owner'?'<div class="rc-actions"><button class="chip" onclick="editClient('+c.id+')">'+t('edit')+'</button><button class="chip danger" onclick="delClient('+c.id+')">'+t('del')+'</button></div>':'')+
-    '</div>';
+    var email=c.email?'<a href="mailto:'+esc(c.email)+'" onclick="event.stopPropagation()">'+esc(c.email)+'</a>':'—';
+    var mk=c.marketing_consent?'<span class="pill yes">'+t('yes')+'</span>':'<span class="pill">'+t('no')+'</span>';
+    return '<div class="rc2">'+
+      '<div class="rc2-top" onclick="toggleCard(this)"><div>'+
+        '<div class="rc2-nm">'+esc(c.first_name)+' '+esc(c.last_name)+'</div>'+
+        '<div class="rc2-ph">'+callIcons(c.phone)+(c.activity?' <span class="rc2-gear">'+esc(c.activity)+'</span>':'')+'</div></div>'+
+        '<div class="rc2-right">'+pointPill(c.point)+'<span class="chev">▾</span></div></div>'+
+      '<div class="rc2-body">'+
+        '<div class="rc2-row"><span class="k">'+t('th_phone')+'</span><span>'+esc(c.phone||'—')+'</span></div>'+
+        '<div class="rc2-row"><span class="k">'+t('th_date')+'</span><span>'+esc(fmtDate(c.created_at))+'</span></div>'+
+        '<div class="rc2-row"><span class="k">'+t('th_email')+'</span><span>'+email+'</span></div>'+
+        '<div class="rc2-row"><span class="k">'+t('th_participants')+'</span><span>'+parts+'</span></div>'+
+        '<div class="rc2-row"><span class="k">'+t('th_lang')+'</span><span>'+esc((c.lang||'').toUpperCase())+'</span></div>'+
+        '<div class="rc2-row"><span class="k">'+t('th_mkt')+'</span><span>'+mk+'</span></div>'+
+        (role==='owner'?'<div class="rc2-call" onclick="event.stopPropagation()" style="margin-top:9px"><button class="chip" onclick="editClient('+c.id+')">'+t('edit')+'</button><button class="chip danger" onclick="delClient('+c.id+')">'+t('del')+'</button></div>':'')+
+      '</div></div>';
   }
   function render(){
     syncActivityFilter();
