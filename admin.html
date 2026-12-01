@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="it">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -15,17 +15,21 @@
     --line:#9fb0bf; --line-strong:#6f8393;
     --cta:#1d2635; --cta-ink:#ffffff; --accent:#0a6a72; --accent-soft:#dff0f0;
     --danger:#a5301c; --warn:#a86814;
+    --st-active:#1d7a4d; --st-active-s:#d8efe2;
+    --st-done:#6b7985;  --st-done-s:#e7ecf0;
+    --st-pay:#a5301c;    --st-pay-s:#f6ddd7;
+    --st-return:#b7620f; --st-return-s:#fbe7d2;
+    --cal-pick:#0a6a72;  --cal-ret:#b7620f;  --cal-over:#a5301c;
   }
   *{box-sizing:border-box}
   html,body{margin:0}
   body{background:var(--ground);color:var(--ink);
     font-family:"Atkinson Hyperlegible", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     font-size:17px;line-height:1.45;-webkit-font-smoothing:antialiased}
-  .wrap{max-width:none;margin:0 auto;padding-inline:20px;padding-block:22px 60px}
+  .wrap{max-width:none;margin:0 auto;padding-inline:20px;padding-block:18px 60px}
   h1{font-size:26px;font-weight:700;margin:0 0 2px}
   .sub{color:var(--ink-soft);font-size:15px;margin:0 0 16px}
   .head-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-  .err{color:var(--danger);font-weight:700;font-size:15px;margin-top:12px;min-height:1px}
 
   .btn{font:inherit;font-weight:700;font-size:16px;background:var(--cta);color:var(--cta-ink);border:none;border-radius:11px;padding:11px 15px;cursor:pointer;text-decoration:none;display:inline-block;min-height:48px}
   .btn:hover{filter:brightness(1.1)}
@@ -35,22 +39,26 @@
   .sel:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 28%,transparent)}
   .grow{flex:1;min-width:180px}
 
+  /* top toolbar */
+  .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:18px}
+  .toolbar .spacer{flex:1}
+  .langsw{display:inline-flex;background:var(--surface-2);border:2px solid var(--line-strong);border-radius:11px;overflow:hidden}
+  .langsw button{font:inherit;font-weight:700;font-size:15px;border:none;background:none;color:var(--muted);padding:9px 14px;cursor:pointer;min-height:44px}
+  .langsw button.on{background:var(--cta);color:var(--cta-ink)}
+
   .login{max-width:400px;margin:44px auto;background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:24px}
-  .login .lg{display:block;font-weight:700;font-size:15px;margin:14px 0 6px}
-  .login input[type=password]{width:100%;font:inherit;font-size:18px;color:var(--ink);background:var(--surface);border:2px solid var(--line-strong);border-radius:11px;padding:12px 13px;min-height:54px}
-  .login input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 30%,transparent)}
-  .ck{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:14px}
-  .ck input{width:22px;height:22px;accent-color:var(--accent)}
 
   .stats{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
   .stat{background:var(--surface);border:2px solid var(--line);border-radius:13px;padding:12px 18px}
   .stat .n{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
   .stat .l{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .stat.warn .n{color:var(--st-return)} .stat.bad .n{color:var(--danger)}
 
   .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
-  .toggle{display:inline-flex;background:var(--surface);border:2px solid var(--line-strong);border-radius:12px;padding:4px;gap:4px}
+  .toggle{display:inline-flex;background:var(--surface);border:2px solid var(--line-strong);border-radius:12px;padding:4px;gap:4px;flex-wrap:wrap}
   .toggle button{font:inherit;font-weight:700;font-size:15px;border:none;background:none;color:var(--muted);border-radius:9px;padding:9px 15px;cursor:pointer}
   .toggle button.on{background:var(--cta);color:var(--cta-ink)}
+  .toggle button.on.pay{background:var(--st-pay)} .toggle button.on.ret{background:var(--st-return)}
 
   .chip{display:inline-block;font:inherit;font-size:13px;font-weight:700;text-decoration:none;cursor:pointer;color:var(--ink);background:var(--surface);border:2px solid var(--line-strong);border-radius:9px;padding:6px 11px;white-space:nowrap}
   .chip:hover{border-color:var(--accent)}
@@ -61,6 +69,11 @@
   .pill.school{background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--accent)}
   .pill.shop{background:color-mix(in srgb,#c07a1a 24%,transparent);color:var(--warn)}
   .pill.yes{background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--accent)}
+  .st{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px}
+  .st.active{background:var(--st-active-s);color:var(--st-active)}
+  .st.done{background:var(--st-done-s);color:var(--st-done)}
+  .st.pay{background:var(--st-pay-s);color:var(--st-pay)}
+  .st.ret{background:var(--st-return-s);color:var(--st-return)}
 
   .tablewrap{overflow-x:auto;background:var(--surface);border:2px solid var(--line);border-radius:14px}
   table{border-collapse:collapse;width:100%;font-size:16px}
@@ -68,10 +81,31 @@
   th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
   th{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700}
   tr:last-child td{border-bottom:none}
+  tr.over td{background:color-mix(in srgb,var(--danger) 8%,transparent)}
   td a{color:var(--accent);text-decoration:none;font-weight:700}
   td a:hover{text-decoration:underline}
   .empty{padding:22px;text-align:center;color:var(--muted)}
   .foot{color:var(--muted);font-size:13px;margin-top:14px}
+
+  /* calendar */
+  .cal{background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:16px}
+  .cal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .cal-title{font-weight:700;font-size:19px}
+  .cal-nav{display:flex;gap:8px}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .cal-wd{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);text-align:center;padding:2px 0}
+  .cal-day{border:2px solid var(--surface-2);border-radius:10px;min-height:62px;padding:5px 6px;cursor:pointer;background:var(--surface);display:flex;flex-direction:column;gap:3px}
+  .cal-day.blank{border:none;background:none;cursor:default}
+  .cal-day:hover{border-color:var(--accent)}
+  .cal-day.sel{border-color:var(--cta);box-shadow:0 0 0 2px var(--cta) inset}
+  .cal-day.today .dnum{background:var(--cta);color:#fff;border-radius:7px}
+  .dnum{font-size:14px;font-weight:700;align-self:flex-start;min-width:22px;text-align:center;padding:1px 4px}
+  .ev{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700}
+  .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+  .dot.pick{background:var(--cal-pick)} .dot.ret{background:var(--cal-ret)} .dot.over{background:var(--cal-over)}
+  .cal-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--muted)}
+  .cal-legend span{display:inline-flex;align-items:center;gap:6px}
+  .dayfilter{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;font-weight:700}
 
   .cards{display:flex;flex-direction:column;gap:14px}
   .rcard{background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:16px 18px}
@@ -102,65 +136,76 @@
 <body>
 <div class="wrap" id="root">
 
-  <!-- Gate (shown only if the Cloudflare Access identity is missing) -->
   <div class="login" id="gate" hidden>
     <h1>Shaka Admin</h1>
-    <p class="sub">Session invalid or not authorized. Reload the page.</p>
+    <p class="sub" id="gateMsg">Sessione non valida o non autorizzata. Ricarica la pagina.</p>
   </div>
 
-  <!-- App -->
   <div id="app" hidden>
 
-    <div class="head-row" style="justify-content:flex-end;margin-bottom:6px">
-      <a class="btn ghost" id="healthLink" href="/admin/health" hidden>Stato sistema ›</a>
-      <a class="btn ghost" id="settingsLink" href="/admin/settings" hidden>Impostazioni sito ›</a>
+    <!-- top toolbar -->
+    <div class="toolbar">
+      <a class="btn ghost" id="healthLink" href="/admin/health" hidden data-i18n="nav_health">Stato sistema ›</a>
+      <a class="btn ghost" id="settingsLink" href="/admin/settings" hidden data-i18n="nav_settings">Impostazioni sito ›</a>
+      <button class="btn ghost" id="refreshBtn" data-i18n="nav_refresh">Aggiorna</button>
+      <span class="spacer"></span>
+      <span class="langsw"><button id="langIt" onclick="setLang('it')">IT</button><button id="langEn" onclick="setLang('en')">EN</button></span>
     </div>
 
     <div id="rentalSection">
-    <div class="head-row"><h1>Shop Rentals</h1><a class="btn ghost" href="/rental">Open /rental ›</a></div>
-    <p class="sub">Gear still out and open payments.</p>
-    <div class="stats" id="rstats"></div>
-    <div class="bar">
-      <select id="rentalFilter" class="sel" style="min-width:200px">
-        <option value="active" selected>Active</option>
-        <option value="due">Due back</option>
-        <option value="open">Open balance</option>
-        <option value="returned">Returned</option>
-        <option value="manage">To manage</option>
-        <option value="all">All</option>
-      </select>
-      <button class="btn ghost" id="rRefreshBtn">Refresh</button>
-    </div>
-    <div class="tablewrap">
-      <table>
-        <thead><tr><th>Client</th><th>Gear</th><th>Start</th><th>Return</th><th class="num">Price</th><th class="num">Paid</th><th class="num">Balance</th><th>Actions</th></tr></thead>
-        <tbody id="rrows"></tbody>
-      </table>
-    </div>
+      <div class="head-row"><h1 data-i18n="rentals_title">Noleggi shop</h1><a class="btn ghost" href="/rental" data-i18n="rentals_open">Apri /rental ›</a></div>
+      <p class="sub" data-i18n="rentals_sub">Materiale fuori e pagamenti aperti.</p>
+      <div class="stats" id="rstats"></div>
+
+      <!-- calendar -->
+      <div class="cal" id="calendar"></div>
+
+      <!-- category filters -->
+      <div class="bar">
+        <span class="toggle" id="rcatTabs"></span>
+        <span class="toggle" id="rsubTabs" hidden></span>
+      </div>
+      <div class="dayfilter" id="dayFilterBar" hidden></div>
+
+      <div class="tablewrap">
+        <table>
+          <thead><tr>
+            <th data-i18n="th_client">Cliente</th><th data-i18n="th_gear">Materiale</th>
+            <th data-i18n="th_pickup">Ritiro</th><th data-i18n="th_return">Restituzione</th>
+            <th class="num" data-i18n="th_price">Prezzo</th><th class="num" data-i18n="th_paid">Pagato</th>
+            <th class="num" data-i18n="th_balance">Saldo</th><th data-i18n="th_actions">Azioni</th>
+          </tr></thead>
+          <tbody id="rrows"></tbody>
+        </table>
+      </div>
     </div>
 
-    <h1 style="margin-top:38px">Check-ins</h1>
-    <p class="sub">Client check-ins. Table on desktop, cards on mobile.</p>
+    <h1 style="margin-top:38px" data-i18n="ck_title">Check-in</h1>
+    <p class="sub" data-i18n="ck_sub">Registrazioni clienti. Tabella su desktop, schede su mobile.</p>
     <div class="stats" id="stats"></div>
     <div class="bar">
-      <input type="search" id="search" class="sel grow" placeholder="Search name, email or participant…">
+      <input type="search" id="search" class="sel grow" data-i18n-ph="ck_search" placeholder="Cerca nome, email o partecipante…">
       <select id="pointFilter" class="sel">
-        <option value="">All points</option><option value="school">School</option><option value="shop">Shop</option>
+        <option value="" data-i18n="ck_allpoints">Tutti i punti</option>
+        <option value="school" data-i18n="point_school">Scuola</option>
+        <option value="shop" data-i18n="point_shop">Negozio</option>
       </select>
-      <select id="activityFilter" class="sel"><option value="">All activities</option></select>
-      <span class="toggle"><button id="btnTable" onclick="setCkView('table')">Table</button><button id="btnCards" onclick="setCkView('cards')">Cards</button></span>
-      <button class="btn ghost" id="refreshBtn">Refresh</button>
-      <button class="btn" id="csvBtn">Export CSV</button>
+      <select id="activityFilter" class="sel"></select>
+      <span class="toggle"><button id="btnTable" onclick="setCkView('table')" data-i18n="ck_table">Tabella</button><button id="btnCards" onclick="setCkView('cards')" data-i18n="ck_cards">Schede</button></span>
     </div>
 
     <div id="tableView">
       <div class="tablewrap">
         <table>
-          <thead><tr><th>Date</th><th>Name</th><th>Email</th><th>Phone</th><th>Point</th><th>Activity</th><th>Participants</th><th>Mkt</th><th>Lang</th><th>Actions</th></tr></thead>
+          <thead><tr>
+            <th data-i18n="th_date">Data</th><th data-i18n="th_name">Nome</th><th data-i18n="th_email">Email</th>
+            <th data-i18n="th_phone">Telefono</th><th data-i18n="th_point">Punto</th><th data-i18n="th_activity">Attività</th>
+            <th data-i18n="th_participants">Partecipanti</th><th data-i18n="th_mkt">Mkt</th><th data-i18n="th_lang">Lingua</th><th data-i18n="th_actions">Azioni</th>
+          </tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
-      <p class="foot">Shows up to 2000 recent records. Export CSV for a full copy / backup.</p>
+      <p class="foot" data-i18n="ck_foot">Mostra fino a 2000 record recenti.</p>
     </div>
     <div id="cardsView" hidden><div class="cards" id="cardList"></div></div>
 
@@ -170,24 +215,108 @@
 <script>
 (function(){
   var role=null, current=[], rentalsData=[], clientsById={}, tmr;
+  var lang='it';
+  try{ var sv=localStorage.getItem('shaka_admin_lang'); if(sv==='it'||sv==='en') lang=sv; }catch(e){}
   var ACTS=["Windsurf lesson","Wingfoil lesson","Windsurf rental","Wingfoil rental","SUP / Kayak rental","Kite rental","Kite lesson","Surf rental","Bodyboard / Skimboard rental","Skate rental"];
+
+  var rcat='active', rsub='all', dayFilter=null;
+  var calY, calM; (function(){ var d=new Date(); calY=d.getFullYear(); calM=d.getMonth(); })();
+
+  var T={
+    it:{
+      gate:"Sessione non valida o non autorizzata. Ricarica la pagina.",
+      nav_health:"Stato sistema ›", nav_settings:"Impostazioni sito ›", nav_refresh:"Aggiorna",
+      rentals_title:"Noleggi shop", rentals_open:"Apri /rental ›", rentals_sub:"Materiale fuori e pagamenti aperti.",
+      st_collect:"Da incassare oggi", st_rettoday:"Da restituire oggi", st_overdue:"Fuori tempo",
+      cat_all:"Tutti", cat_active:"Attivo", cat_done:"Terminato",
+      sub_all:"Tutti", sub_pay:"Da pagare", sub_return:"Da restituire",
+      th_client:"Cliente", th_gear:"Materiale", th_pickup:"Ritiro", th_return:"Restituzione",
+      th_price:"Prezzo", th_paid:"Pagato", th_balance:"Saldo", th_actions:"Azioni",
+      b_returned:"Restituito", b_overdue:"Scaduto", b_today:"Oggi", open_rental:"Apri in /rental ›", nothing:"Niente qui.",
+      cal_pick:"Ritiri", cal_ret:"Restituzioni", cal_over:"Scaduti",
+      day_label:"Giorno", day_clear:"Mostra tutti",
+      months:["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"],
+      wd:["Lun","Mar","Mer","Gio","Ven","Sab","Dom"],
+      ck_title:"Check-in", ck_sub:"Registrazioni clienti. Tabella su desktop, schede su mobile.",
+      ck_search:"Cerca nome, email o partecipante…", ck_allpoints:"Tutti i punti", ck_allacts:"Tutte le attività",
+      ck_table:"Tabella", ck_cards:"Schede", ck_foot:"Mostra fino a 2000 record recenti.",
+      point_school:"Scuola", point_shop:"Negozio",
+      s_shown:"Shown", s_school:"Scuola", s_shop:"Negozio", s_optin:"Opt-in marketing",
+      th_date:"Data", th_name:"Nome", th_email:"Email", th_phone:"Telefono", th_point:"Punto",
+      th_activity:"Attività", th_participants:"Partecipanti", th_mkt:"Mkt", th_lang:"Lingua",
+      call:"Chiama", wa:"WhatsApp", yes:"Sì", no:"No", edit:"Modifica", del:"Elimina", no_ck:"Nessun check-in.",
+      m_edit:"Modifica cliente", m_point:"Punto", m_activity:"Attività", m_part:"Partecipanti", m_phone:"Telefono",
+      m_save:"Salva", m_cancel:"Annulla", m_del_t:"Eliminare questo cliente?", m_del_btn:"Elimina definitivamente",
+      m_warn1:"Attenzione: questo cliente ha ", m_warn2:" noleggio/i collegati. Verranno eliminati anche quelli.",
+      err_save:"Errore nel salvataggio", err_del:"Errore nell'eliminazione"
+    },
+    en:{
+      gate:"Session invalid or not authorized. Reload the page.",
+      nav_health:"System status ›", nav_settings:"Site settings ›", nav_refresh:"Refresh",
+      rentals_title:"Shop Rentals", rentals_open:"Open /rental ›", rentals_sub:"Gear still out and open payments.",
+      st_collect:"To collect today", st_rettoday:"Returns today", st_overdue:"Overdue",
+      cat_all:"All", cat_active:"Active", cat_done:"Finished",
+      sub_all:"All", sub_pay:"To pay", sub_return:"To return",
+      th_client:"Client", th_gear:"Gear", th_pickup:"Pickup", th_return:"Return",
+      th_price:"Price", th_paid:"Paid", th_balance:"Balance", th_actions:"Actions",
+      b_returned:"Returned", b_overdue:"Overdue", b_today:"Today", open_rental:"Open in /rental ›", nothing:"Nothing here.",
+      cal_pick:"Pickups", cal_ret:"Returns", cal_over:"Overdue",
+      day_label:"Day", day_clear:"Show all",
+      months:["January","February","March","April","May","June","July","August","September","October","November","December"],
+      wd:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],
+      ck_title:"Check-ins", ck_sub:"Client check-ins. Table on desktop, cards on mobile.",
+      ck_search:"Search name, email or participant…", ck_allpoints:"All points", ck_allacts:"All activities",
+      ck_table:"Table", ck_cards:"Cards", ck_foot:"Shows up to 2000 recent records.",
+      point_school:"School", point_shop:"Shop",
+      s_shown:"Shown", s_school:"School", s_shop:"Shop", s_optin:"Marketing opt-in",
+      th_date:"Date", th_name:"Name", th_email:"Email", th_phone:"Phone", th_point:"Point",
+      th_activity:"Activity", th_participants:"Participants", th_mkt:"Mkt", th_lang:"Lang",
+      call:"Call", wa:"WhatsApp", yes:"Yes", no:"No", edit:"Edit", del:"Delete", no_ck:"No check-ins.",
+      m_edit:"Edit client", m_point:"Point", m_activity:"Activity", m_part:"Participants", m_phone:"Phone",
+      m_save:"Save", m_cancel:"Cancel", m_del_t:"Delete this client?", m_del_btn:"Delete permanently",
+      m_warn1:"Warning: this client has ", m_warn2:" linked rental(s). Those will be deleted too.",
+      err_save:"Save error", err_del:"Delete error"
+    }
+  };
+  function t(k){ return (T[lang] && T[lang][k]!=null) ? T[lang][k] : (T.en[k]!=null?T.en[k]:k); }
 
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
   function pad(n){return ('0'+n).slice(-2);}
-  function fmtDate(iso){ try{var d=new Date(iso); return d.toLocaleString('en-GB',{day:'2-digit',month:'2-digit',year:'2-digit'})+' '+d.toLocaleString('en-GB',{hour:'2-digit',minute:'2-digit'});}catch(e){return iso;} }
-  function fmtDT(iso){ try{var d=new Date(iso); return pad(d.getDate())+'/'+pad(d.getMonth()+1)+' '+pad(d.getHours())+':'+pad(d.getMinutes());}catch(e){return iso;} }
-  function retIso(iso,days){ var d=new Date(iso); d.setHours(d.getHours()+days*24); return d; }
+  function dkey(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+  function fmtDate(iso){ try{var d=new Date(iso); return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+String(d.getFullYear()).slice(2)+' '+pad(d.getHours())+':'+pad(d.getMinutes());}catch(e){return iso;} }
+  function fmtDT(d){ try{ if(!(d instanceof Date)) d=new Date(d); return pad(d.getDate())+'/'+pad(d.getMonth()+1)+' '+pad(d.getHours())+':'+pad(d.getMinutes());}catch(e){return ''+d;} }
+  function retDate(r){ var d=new Date(r.start_at); d.setHours(d.getHours()+r.days*24); return d; }
   function eur(n){ return '€'+(Math.round(n*100)/100).toFixed(0); }
   function telHref(p){ return 'tel:'+String(p||'').replace(/[^\d+]/g,''); }
   function waHref(p){ return 'https://wa.me/'+String(p||'').replace(/[^\d]/g,''); }
-  function pointPill(p){ return p==='school'?'<span class="pill school">School</span>':p==='shop'?'<span class="pill shop">Shop</span>':'<span class="pill">—</span>'; }
+  function pointPill(p){ return p==='school'?'<span class="pill school">'+t('point_school')+'</span>':p==='shop'?'<span class="pill shop">'+t('point_shop')+'</span>':'<span class="pill">—</span>'; }
   function cliName(cid){ var c=clientsById[cid]; return c?(c.first_name+' '+c.last_name):('#'+cid); }
   function cliPhone(cid){ var c=clientsById[cid]; return c?c.phone:''; }
 
-  // ---- init (identity from Cloudflare Access) ----
+  // rental status helpers
+  function bal(r){ return r.price-r.paid; }
+  function isDone(r){ return !!r.returned && bal(r)<=0; }
+
+  // ---- language ----
+  window.setLang=function(l){
+    lang=l; try{ localStorage.setItem('shaka_admin_lang', l); }catch(e){}
+    applyLang();
+  };
+  function applyLang(){
+    document.documentElement.lang=lang;
+    document.getElementById('gateMsg').textContent=t('gate');
+    document.querySelectorAll('[data-i18n]').forEach(function(el){ el.textContent=t(el.getAttribute('data-i18n')); });
+    document.querySelectorAll('[data-i18n-ph]').forEach(function(el){ el.setAttribute('placeholder', t(el.getAttribute('data-i18n-ph'))); });
+    document.getElementById('langIt').classList.toggle('on', lang==='it');
+    document.getElementById('langEn').classList.toggle('on', lang==='en');
+    buildCatTabs();
+    if(role!=='instructor'){ renderCalendar(); renderRentals(); }
+    render();
+  }
+
+  // ---- init ----
   function applyRole(){
     if(role==='instructor'){ var rs=document.getElementById('rentalSection'); if(rs) rs.hidden=true; }
-    if(role!=='owner'){ var cb=document.getElementById('csvBtn'); if(cb) cb.hidden=true; }
     if(role==='owner'||role==='rental'){ var sl=document.getElementById('settingsLink'); if(sl) sl.hidden=false; }
     if(role==='owner'){ var hl=document.getElementById('healthLink'); if(hl) hl.hidden=false; }
   }
@@ -196,10 +325,9 @@
       .then(function(me){ role=me.role; applyRole(); return load(); })
       .then(function(){
         document.getElementById('app').hidden=false;
+        applyLang();
         setCkView(window.innerWidth<700?'cards':'table');
-      }).catch(function(){
-        document.getElementById('gate').hidden=false;
-      });
+      }).catch(function(){ document.getElementById('gate').hidden=false; });
   }
 
   // ---- data ----
@@ -210,45 +338,112 @@
       current=(res[0]&&res[0].clients)||[];
       rentalsData=(res[1]&&res[1].rentals)||[];
       clientsById={}; current.forEach(function(c){ clientsById[c.id]=c; });
-      render(); if(role!=='instructor') renderRentals();
+      render(); if(role!=='instructor'){ renderCalendar(); renderRentals(); }
     });
   }
 
+  // ---- category tabs ----
+  function buildCatTabs(){
+    var main=document.getElementById('rcatTabs'); if(!main) return;
+    main.innerHTML=
+      '<button data-c="all"'+(rcat==='all'?' class="on"':'')+'>'+t('cat_all')+'</button>'+
+      '<button data-c="active"'+(rcat==='active'?' class="on"':'')+'>'+t('cat_active')+'</button>'+
+      '<button data-c="done"'+(rcat==='done'?' class="on"':'')+'>'+t('cat_done')+'</button>';
+    main.querySelectorAll('button').forEach(function(b){ b.addEventListener('click', function(){ rcat=b.getAttribute('data-c'); if(rcat!=='active') rsub='all'; dayFilter=null; buildCatTabs(); renderRentals(); }); });
+    var sub=document.getElementById('rsubTabs');
+    sub.hidden=(rcat!=='active');
+    if(rcat==='active'){
+      sub.innerHTML=
+        '<button data-s="all"'+(rsub==='all'?' class="on"':'')+'>'+t('sub_all')+'</button>'+
+        '<button data-s="pay"'+(rsub==='pay'?' class="on pay"':'')+'>'+t('sub_pay')+'</button>'+
+        '<button data-s="return"'+(rsub==='return'?' class="on ret"':'')+'>'+t('sub_return')+'</button>';
+      sub.querySelectorAll('button').forEach(function(b){ b.addEventListener('click', function(){ rsub=b.getAttribute('data-s'); dayFilter=null; buildCatTabs(); renderRentals(); }); });
+    }
+  }
+
+  // ---- calendar ----
+  window.calStep=function(n){ calM+=n; if(calM<0){calM=11;calY--;} if(calM>11){calM=0;calY++;} renderCalendar(); };
+  window.setDayFilter=function(k){ dayFilter=(dayFilter===k?null:k); renderCalendar(); renderRentals(); };
+  function renderCalendar(){
+    var cont=document.getElementById('calendar'); if(!cont) return;
+    var pick={}, ret={}, over={}, todayK=dkey(new Date());
+    rentalsData.forEach(function(r){
+      var sk=dkey(new Date(r.start_at)); pick[sk]=(pick[sk]||0)+1;
+      if(!r.returned){ var rk=dkey(retDate(r)); ret[rk]=(ret[rk]||0)+1; if(rk<todayK) over[rk]=(over[rk]||0)+1; }
+    });
+    var first=new Date(calY,calM,1), start=(first.getDay()+6)%7, dim=new Date(calY,calM+1,0).getDate();
+    var wd=T[lang].wd, cells='';
+    for(var w=0;w<7;w++) cells+='<div class="cal-wd">'+wd[w]+'</div>';
+    for(var b=0;b<start;b++) cells+='<div class="cal-day blank"></div>';
+    for(var dd=1;dd<=dim;dd++){
+      var k=calY+'-'+pad(calM+1)+'-'+pad(dd), cls='cal-day';
+      if(k===todayK) cls+=' today'; if(k===dayFilter) cls+=' sel';
+      var ev='';
+      if(pick[k]) ev+='<div class="ev"><span class="dot pick"></span>'+pick[k]+'</div>';
+      if(ret[k]) ev+='<div class="ev"><span class="dot '+(over[k]?'over':'ret')+'"></span>'+ret[k]+'</div>';
+      cells+='<div class="'+cls+'" onclick="setDayFilter(\''+k+'\')"><span class="dnum">'+dd+'</span>'+ev+'</div>';
+    }
+    cont.innerHTML=
+      '<div class="cal-head"><span class="cal-title">'+T[lang].months[calM]+' '+calY+'</span>'+
+        '<span class="cal-nav"><button class="chip" onclick="calStep(-1)">‹</button><button class="chip" onclick="calStep(1)">›</button></span></div>'+
+      '<div class="cal-grid">'+cells+'</div>'+
+      '<div class="cal-legend"><span><span class="dot pick"></span>'+t('cal_pick')+'</span>'+
+        '<span><span class="dot ret"></span>'+t('cal_ret')+'</span>'+
+        '<span><span class="dot over"></span>'+t('cal_over')+'</span></div>';
+  }
+
   // ---- rentals ----
+  document.getElementById('refreshBtn').addEventListener('click', function(){ load().catch(function(){}); });
   function renderRentals(){
-    var f=document.getElementById('rentalFilter').value, now=new Date(), endToday=new Date(); endToday.setHours(23,59,59,999);
-    var open=0, due=0;
-    rentalsData.forEach(function(r){ if((r.price-r.paid)>0) open+=(r.price-r.paid); if(!r.returned && retIso(r.start_at,r.days)<=endToday) due++; });
+    var now=new Date(), todayK=dkey(now);
+    var collectToday=0, retToday=0, overdue=0;
+    rentalsData.forEach(function(r){
+      if(!r.returned){ var rk=dkey(retDate(r));
+        if(rk===todayK){ retToday++; if(bal(r)>0) collectToday+=bal(r); }
+        else if(rk<todayK) overdue++;
+      }
+    });
     document.getElementById('rstats').innerHTML=
-      '<div class="stat"><div class="n">'+eur(open)+'</div><div class="l">To collect</div></div>'+
-      '<div class="stat"><div class="n">'+due+'</div><div class="l">Due today / overdue</div></div>';
-    var list=rentalsData.filter(function(r){ var rd=retIso(r.start_at,r.days), bal=r.price-r.paid;
-      if(f==='active')   return !r.returned && rd>now;
-      if(f==='due')      return !r.returned && rd<=endToday;
-      if(f==='open')     return bal>0;
-      if(f==='returned') return !!r.returned;
-      if(f==='manage')   return !r.returned || bal>0;
+      '<div class="stat"><div class="n">'+eur(collectToday)+'</div><div class="l">'+t('st_collect')+'</div></div>'+
+      '<div class="stat warn"><div class="n">'+retToday+'</div><div class="l">'+t('st_rettoday')+'</div></div>'+
+      '<div class="stat bad"><div class="n">'+overdue+'</div><div class="l">'+t('st_overdue')+'</div></div>';
+
+    // day filter bar
+    var dfb=document.getElementById('dayFilterBar');
+    if(dayFilter){ var p=dayFilter.split('-'); dfb.hidden=false;
+      dfb.innerHTML='<span>'+t('day_label')+': '+p[2]+'/'+p[1]+'/'+p[0]+'</span><button class="chip" onclick="setDayFilter(\''+dayFilter+'\')">'+t('day_clear')+'</button>';
+    } else dfb.hidden=true;
+
+    var list=rentalsData.filter(function(r){
+      if(dayFilter){ return dkey(new Date(r.start_at))===dayFilter || dkey(retDate(r))===dayFilter; }
+      if(rcat==='all') return true;
+      if(rcat==='done') return isDone(r);
+      // active
+      if(!(!isDone(r))) return false;
+      if(rsub==='pay') return bal(r)>0;
+      if(rsub==='return') return !r.returned;
       return true;
-    }).sort(function(a,b){ return retIso(a.start_at,a.days)-retIso(b.start_at,b.days); });
+    }).sort(function(a,b){ return retDate(a)-retDate(b); });
+
     var rows=document.getElementById('rrows');
-    if(!list.length){ rows.innerHTML='<tr><td colspan="8"><div class="empty">Nothing here.</div></td></tr>'; return; }
+    if(!list.length){ rows.innerHTML='<tr><td colspan="8"><div class="empty">'+t('nothing')+'</div></td></tr>'; return; }
     rows.innerHTML=list.map(function(r){
-      var bal=r.price-r.paid, rd=retIso(r.start_at,r.days), overdue=(!r.returned && rd<now);
-      return '<tr'+(r.returned?' style="opacity:.55"':'')+'>'+
+      var rd=retDate(r), rk=dkey(rd), b=bal(r), overdue=(!r.returned && rk<todayK), istoday=(!r.returned && rk===todayK);
+      var retCell = r.returned
+        ? '<span class="st done">'+t('b_returned')+'</span>'
+        : fmtDT(rd)+(overdue?' <span class="st pay">'+t('b_overdue')+'</span>':(istoday?' <span class="st ret">'+t('b_today')+'</span>':''));
+      return '<tr'+(overdue?' class="over"':'')+(r.returned?' style="opacity:.6"':'')+'>'+
         '<td>'+esc(cliName(r.client_id))+'<br><span style="font-size:12px;color:var(--muted)">'+esc(cliPhone(r.client_id))+'</span></td>'+
         '<td>'+esc(r.item)+(r.extras?'<br><span style="font-size:12px;color:var(--muted)">'+esc(r.extras)+'</span>':'')+'</td>'+
-        '<td>'+fmtDT(r.start_at)+'</td>'+
-        '<td>'+(r.returned?'<span class="pill yes">Returned</span>':(fmtDT(rd.toISOString())+(overdue?' <span class="pill" style="background:var(--danger);color:#fff">overdue</span>':'')))+'</td>'+
+        '<td>'+fmtDT(new Date(r.start_at))+'</td>'+
+        '<td>'+retCell+'</td>'+
         '<td class="num">'+eur(r.price)+'</td>'+
         '<td class="num">'+eur(r.paid)+'</td>'+
-        '<td class="num" style="'+(bal>0?'color:var(--danger);font-weight:700':'')+'">'+eur(bal)+'</td>'+
-        '<td><a class="chip" href="/rental?c='+r.client_id+'">Open in /rental ›</a></td>'+
+        '<td class="num" style="'+(b>0?'color:var(--danger);font-weight:700':'')+'">'+eur(b)+'</td>'+
+        '<td><a class="chip" href="/rental?c='+r.client_id+'">'+t('open_rental')+'</a></td>'+
       '</tr>';
     }).join('');
   }
-  // Rental editing lives in /rental; the admin rental table is read-only.
-  document.getElementById('rentalFilter').addEventListener('change', renderRentals);
-  document.getElementById('rRefreshBtn').addEventListener('click', function(){ load().catch(function(){}); });
 
   // ---- check-ins ----
   function visible(){
@@ -264,13 +459,12 @@
     var sel=document.getElementById('activityFilter'), chosen=sel.value, acts={};
     current.forEach(function(c){ if(c.activity) acts[c.activity]=1; });
     var list=Object.keys(acts).sort();
-    sel.innerHTML='<option value="">All activities</option>'+list.map(function(a){return '<option value="'+esc(a)+'">'+esc(a)+'</option>';}).join('');
+    sel.innerHTML='<option value="">'+t('ck_allacts')+'</option>'+list.map(function(a){return '<option value="'+esc(a)+'">'+esc(a)+'</option>';}).join('');
     if(list.indexOf(chosen)>=0) sel.value=chosen;
   }
-  function phoneChips(p){ return '<a class="chip" href="'+telHref(p)+'">Call</a><a class="chip" href="'+waHref(p)+'" target="_blank" rel="noopener">WhatsApp</a>'; }
-
+  function phoneChips(p){ return '<a class="chip" href="'+telHref(p)+'">'+t('call')+'</a><a class="chip" href="'+waHref(p)+'" target="_blank" rel="noopener">'+t('wa')+'</a>'; }
   function rowHtml(c){
-    var mk=c.marketing_consent?'<span class="pill yes">Yes</span>':'<span class="pill">No</span>';
+    var mk=c.marketing_consent?'<span class="pill yes">'+t('yes')+'</span>':'<span class="pill">'+t('no')+'</span>';
     var parts=c.participants?esc(c.participants).replace(/\n/g,'<br>'):'<span style="color:var(--muted)">—</span>';
     var email=c.email?'<a href="mailto:'+esc(c.email)+'">'+esc(c.email)+'</a>':'';
     return '<tr>'+
@@ -284,7 +478,7 @@
       '<td>'+mk+'</td>'+
       '<td>'+esc(c.lang)+'</td>'+
       (role==='owner'
-        ? '<td><span class="acts"><button class="chip" onclick="editClient('+c.id+')">Edit</button><button class="chip danger" onclick="delClient('+c.id+')">Delete</button></span></td>'
+        ? '<td><span class="acts"><button class="chip" onclick="editClient('+c.id+')">'+t('edit')+'</button><button class="chip danger" onclick="delClient('+c.id+')">'+t('del')+'</button></span></td>'
         : '<td></td>')+
     '</tr>';
   }
@@ -296,26 +490,26 @@
       '<div class="rc-top"><span class="rc-name">'+esc(c.first_name)+' '+esc(c.last_name)+'</span>'+
         '<span class="rc-tags">'+pointPill(c.point)+'<span class="pill">'+esc(c.lang||'').toUpperCase()+'</span></span></div>'+
       '<div class="rc-date">'+esc(fmtDate(c.created_at))+'</div>'+
-      f('Email',email)+
-      f('Phone', esc(c.phone||'')+'<div class="inline-actions">'+phoneChips(c.phone)+'</div>')+
-      f('Activity', esc(c.activity))+
-      f('Participants', parts)+
-      (role==='owner'?'<div class="rc-actions"><button class="chip" onclick="editClient('+c.id+')">Edit</button><button class="chip danger" onclick="delClient('+c.id+')">Delete</button></div>':'')+
+      f(t('th_email'),email)+
+      f(t('th_phone'), esc(c.phone||'')+'<div class="inline-actions">'+phoneChips(c.phone)+'</div>')+
+      f(t('th_activity'), esc(c.activity))+
+      f(t('th_participants'), parts)+
+      (role==='owner'?'<div class="rc-actions"><button class="chip" onclick="editClient('+c.id+')">'+t('edit')+'</button><button class="chip danger" onclick="delClient('+c.id+')">'+t('del')+'</button></div>':'')+
     '</div>';
   }
   function render(){
     syncActivityFilter();
     var list=visible();
-    document.getElementById('rows').innerHTML = list.length ? list.map(rowHtml).join('') : '<tr><td colspan="10"><div class="empty">No check-ins.</div></td></tr>';
-    document.getElementById('cardList').innerHTML = list.length ? list.map(cardHtml).join('') : '<div class="empty">No check-ins.</div>';
+    document.getElementById('rows').innerHTML = list.length ? list.map(rowHtml).join('') : '<tr><td colspan="10"><div class="empty">'+t('no_ck')+'</div></td></tr>';
+    document.getElementById('cardList').innerHTML = list.length ? list.map(cardHtml).join('') : '<div class="empty">'+t('no_ck')+'</div>';
     var optin=list.filter(function(c){return c.marketing_consent;}).length,
         school=current.filter(function(c){return c.point==='school';}).length,
         shop=current.filter(function(c){return c.point==='shop';}).length;
     document.getElementById('stats').innerHTML=
-      '<div class="stat"><div class="n">'+list.length+'</div><div class="l">Shown</div></div>'+
-      '<div class="stat"><div class="n">'+school+'</div><div class="l">School</div></div>'+
-      '<div class="stat"><div class="n">'+shop+'</div><div class="l">Shop</div></div>'+
-      '<div class="stat"><div class="n">'+optin+'</div><div class="l">Marketing opt-in</div></div>';
+      '<div class="stat"><div class="n">'+list.length+'</div><div class="l">'+t('s_shown')+'</div></div>'+
+      '<div class="stat"><div class="n">'+school+'</div><div class="l">'+t('s_school')+'</div></div>'+
+      '<div class="stat"><div class="n">'+shop+'</div><div class="l">'+t('s_shop')+'</div></div>'+
+      '<div class="stat"><div class="n">'+optin+'</div><div class="l">'+t('s_optin')+'</div></div>';
   }
   window.setCkView=function(v){
     document.getElementById('tableView').hidden=(v!=='table');
@@ -326,15 +520,6 @@
   document.getElementById('search').addEventListener('input', function(){ clearTimeout(tmr); tmr=setTimeout(render,150); });
   document.getElementById('pointFilter').addEventListener('change', render);
   document.getElementById('activityFilter').addEventListener('change', render);
-  document.getElementById('refreshBtn').addEventListener('click', function(){ load().catch(function(){}); });
-
-  document.getElementById('csvBtn').addEventListener('click', function(){
-    var cols=['id','first_name','last_name','email','phone','point','activity','participants','marketing_consent','review_sent','lang','created_at'];
-    var body=visible().map(function(c){ return cols.map(function(k){ var v=c[k]==null?'':String(c[k]); if(/[",\n]/.test(v)) v='"'+v.replace(/"/g,'""')+'"'; return v; }).join(','); }).join('\n');
-    var csv=cols.join(',')+'\n'+body, blob=new Blob([csv],{type:'text/csv;charset=utf-8'}), a=document.createElement('a');
-    a.href=URL.createObjectURL(blob); a.download='shaka-clients-'+new Date().toISOString().slice(0,10)+'.csv';
-    document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  });
 
   // ---- client edit / delete ----
   function clientById(id){ return current.filter(function(c){return c.id===id;})[0]; }
@@ -344,30 +529,30 @@
     var c=clientById(id); if(!c) return;
     var actOpts=ACTS.map(function(a){return '<option'+(c.activity===a?' selected':'')+'>'+esc(a)+'</option>';}).join('')+((ACTS.indexOf(c.activity)<0&&c.activity)?'<option selected>'+esc(c.activity)+'</option>':'');
     var html='<div class="modal-bg" id="modalRoot"><div class="modal">'+
-      '<h3>Edit client</h3><div style="font-size:14px;color:var(--muted)">'+esc(c.first_name)+' '+esc(c.last_name)+'</div>'+
-      '<label>Point</label><select id="m_point"><option value="school"'+(c.point==='school'?' selected':'')+'>School</option><option value="shop"'+(c.point==='shop'?' selected':'')+'>Shop</option><option value=""'+(!c.point?' selected':'')+'>—</option></select>'+
-      '<label>Activity</label><select id="m_activity">'+actOpts+'</select>'+
-      '<label>Participants</label><textarea id="m_participants">'+(c.participants?esc(c.participants):'')+'</textarea>'+
-      '<label>Phone</label><input id="m_phone" type="text" value="'+esc(c.phone||'')+'">'+
-      '<div class="modal-actions"><button class="btn" style="flex:1" onclick="saveClient('+id+')">Save</button><button class="btn ghost" style="flex:1" onclick="closeModal()">Cancel</button></div>'+
+      '<h3>'+t('m_edit')+'</h3><div style="font-size:14px;color:var(--muted)">'+esc(c.first_name)+' '+esc(c.last_name)+'</div>'+
+      '<label>'+t('m_point')+'</label><select id="m_point"><option value="school"'+(c.point==='school'?' selected':'')+'>'+t('point_school')+'</option><option value="shop"'+(c.point==='shop'?' selected':'')+'>'+t('point_shop')+'</option><option value=""'+(!c.point?' selected':'')+'>—</option></select>'+
+      '<label>'+t('m_activity')+'</label><select id="m_activity">'+actOpts+'</select>'+
+      '<label>'+t('m_part')+'</label><textarea id="m_participants">'+(c.participants?esc(c.participants):'')+'</textarea>'+
+      '<label>'+t('m_phone')+'</label><input id="m_phone" type="text" value="'+esc(c.phone||'')+'">'+
+      '<div class="modal-actions"><button class="btn" style="flex:1" onclick="saveClient('+id+')">'+t('m_save')+'</button><button class="btn ghost" style="flex:1" onclick="closeModal()">'+t('m_cancel')+'</button></div>'+
     '</div></div>';
     document.body.insertAdjacentHTML('beforeend', html);
   };
   window.saveClient=function(id){
     var payload={id:id,point:document.getElementById('m_point').value,activity:document.getElementById('m_activity').value,participants:document.getElementById('m_participants').value.trim(),phone:document.getElementById('m_phone').value.trim()};
-    fetch('/admin/api/client-update',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)}).then(function(r){return r.json();}).then(function(res){ if(!res||!res.ok) throw 0; window.closeModal(); return load(); }).catch(function(){ alert('Save error'); });
+    fetch('/admin/api/client-update',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)}).then(function(r){return r.json();}).then(function(res){ if(!res||!res.ok) throw 0; window.closeModal(); return load(); }).catch(function(){ alert(t('err_save')); });
   };
   window.delClient=function(id){
     var c=clientById(id); if(!c) return; var n=rentalCount(id);
-    var warn=n>0?'<div class="warn">Warning: this client has '+n+' linked rental(s). Those will be deleted too.</div>':'';
+    var warn=n>0?'<div class="warn">'+t('m_warn1')+n+t('m_warn2')+'</div>':'';
     var html='<div class="modal-bg" id="modalRoot"><div class="modal">'+
-      '<h3>Delete this client?</h3><div style="font-size:15px;margin-bottom:6px">'+esc(c.first_name)+' '+esc(c.last_name)+' · '+esc(c.email||'')+'</div>'+warn+
-      '<div class="modal-actions"><button class="btn" style="flex:1;background:var(--danger)" onclick="confirmDel('+id+')">Delete permanently</button><button class="btn ghost" style="flex:1" onclick="closeModal()">Cancel</button></div>'+
+      '<h3>'+t('m_del_t')+'</h3><div style="font-size:15px;margin-bottom:6px">'+esc(c.first_name)+' '+esc(c.last_name)+' · '+esc(c.email||'')+'</div>'+warn+
+      '<div class="modal-actions"><button class="btn" style="flex:1;background:var(--danger)" onclick="confirmDel('+id+')">'+t('m_del_btn')+'</button><button class="btn ghost" style="flex:1" onclick="closeModal()">'+t('m_cancel')+'</button></div>'+
     '</div></div>';
     document.body.insertAdjacentHTML('beforeend', html);
   };
   window.confirmDel=function(id){
-    fetch('/admin/api/client-delete',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:id})}).then(function(r){return r.json();}).then(function(res){ if(!res||!res.ok) throw 0; window.closeModal(); return load(); }).catch(function(){ alert('Delete error'); });
+    fetch('/admin/api/client-delete',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:id})}).then(function(r){return r.json();}).then(function(res){ if(!res||!res.ok) throw 0; window.closeModal(); return load(); }).catch(function(){ alert(t('err_del')); });
   };
 
   init();
