@@ -21,10 +21,11 @@ jobs:
         with:
           fail: true
           args: >-
-            --base https://shaka-fuerte.com
+            --base-url https://shaka-fuerte.com
             --no-progress
             --accept 200,206,403,429
             --exclude g\.page
             --exclude wa\.me
+            --exclude api\.web3forms\.com
             index.html school.html shop.html about.html privacy.html terms.html cookie.html
             es/*.html it/*.html de/*.html
