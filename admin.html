@@ -131,6 +131,67 @@
   #tableView td:nth-child(3){white-space:normal;word-break:break-word}
   #tableView td:nth-child(6){white-space:normal}
   [hidden]{display:none!important}
+
+  /* ---- compact back-office style (admin is not the sun-proof beach kiosk) ---- */
+  body{font-size:15px}
+  .wrap{padding-block:14px 48px}
+  h1{font-size:22px}
+  .sub{font-size:14px;margin:0 0 13px}
+  .btn{font-size:15px;padding:9px 13px;min-height:40px;border-radius:10px}
+  .sel{font-size:15px;min-height:40px;padding:8px 10px;border-radius:10px}
+  .toolbar{padding:8px 10px;gap:8px;margin-bottom:14px}
+  .langsw button{padding:7px 12px;min-height:38px}
+  .stats{gap:10px}
+  .stat{padding:9px 14px;border-radius:11px}
+  .stat .n{font-size:20px}
+  .stat .l{font-size:11px}
+  .stat.todo .n{color:#1e5a9e}
+  .toggle button{padding:7px 12px;font-size:14px}
+  .chip{font-size:12px;padding:5px 9px}
+  th,td{padding:8px 10px;font-size:14px}
+  th{font-size:12px}
+  .cal{padding:12px 13px}
+  .cal-day{min-height:54px}
+  .st.todo{background:#dbeafe;color:#1e5a9e}
+
+  /* rental cards (shown on mobile instead of the wide table) */
+  .r-cards{display:none;flex-direction:column;gap:10px}
+  .rc2{background:var(--surface);border:2px solid var(--line);border-radius:13px;padding:11px 13px}
+  .rc2.over{border-color:color-mix(in srgb,var(--danger) 45%,var(--line));background:color-mix(in srgb,var(--danger) 6%,var(--surface))}
+  .rc2-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .rc2-nm{font-weight:700;font-size:16px}
+  .rc2-ph{font-size:12px;color:var(--muted);margin-top:1px}
+  .rc2-row{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-top:7px;padding-top:7px;border-top:2px solid var(--surface-2)}
+  .rc2-row .k{color:var(--muted);font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.03em;flex:0 0 auto}
+  .rc2 .chip{margin-top:10px;display:inline-block}
+  .rc2-top{cursor:pointer}
+  .rc2-right{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+  .chev{color:var(--muted);font-size:13px;transition:transform .15s}
+  .rc2.open .chev{transform:rotate(180deg)}
+  .rc2-body{display:none}
+  .rc2.open .rc2-body{display:block}
+  .rc2.s-done{background:var(--st-done-s);border-color:#c4ccd3}
+  .rc2.s-pay{background:var(--st-pay-s);border-color:color-mix(in srgb,var(--st-pay) 38%,var(--line))}
+  .rc2.s-ret{background:var(--st-return-s);border-color:color-mix(in srgb,var(--st-return) 38%,var(--line))}
+  .rc2.s-active{background:var(--st-active-s);border-color:color-mix(in srgb,var(--st-active) 32%,var(--line))}
+  .rc2.s-todo{background:#dbeafe;border-color:#9bc0e8}
+
+  @media(max-width:700px){
+    .wrap{padding-inline:12px}
+    .r-table{display:none}
+    .r-cards{display:flex}
+    .stat{flex:1;min-width:46%;padding:8px 11px}
+    .stat .n{font-size:18px}
+    .cal{padding:10px 10px}
+    .cal-grid{gap:4px}
+    .cal-day{min-height:44px;padding:3px 4px;border-radius:8px}
+    .dnum{font-size:12px;min-width:18px}
+    .ev{font-size:11px;gap:4px}
+    .dot{width:7px;height:7px}
+    .cal-wd{font-size:10px}
+    .cal-title{font-size:16px}
+    h1{font-size:20px}
+  }
 </style>
 </head>
 <body>
@@ -167,7 +228,7 @@
       </div>
       <div class="dayfilter" id="dayFilterBar" hidden></div>
 
-      <div class="tablewrap">
+      <div class="tablewrap r-table">
         <table>
           <thead><tr>
             <th data-i18n="th_client">Cliente</th><th data-i18n="th_gear">Materiale</th>
@@ -178,6 +239,7 @@
           <tbody id="rrows"></tbody>
         </table>
       </div>
+      <div class="r-cards" id="rcards"></div>
     </div>
 
     <h1 style="margin-top:38px" data-i18n="ck_title">Check-in</h1>
@@ -227,8 +289,8 @@
       gate:"Sessione non valida o non autorizzata. Ricarica la pagina.",
       nav_health:"Stato sistema ›", nav_settings:"Impostazioni sito ›", nav_refresh:"Aggiorna",
       rentals_title:"Noleggi shop", rentals_open:"Apri /rental ›", rentals_sub:"Materiale fuori e pagamenti aperti.",
-      st_collect:"Da incassare oggi", st_rettoday:"Da restituire oggi", st_overdue:"Fuori tempo",
-      cat_all:"Tutti", cat_active:"Attivo", cat_done:"Terminato",
+      st_collect:"Da incassare oggi", st_rettoday:"Da restituire oggi", st_overdue:"Fuori tempo", st_tocomplete:"Da completare",
+      cat_all:"Tutti", cat_todo:"Da completare", cat_active:"Attivo", cat_done:"Terminato", b_tocomplete:"Da completare",
       sub_all:"Tutti", sub_pay:"Da pagare", sub_return:"Da restituire",
       th_client:"Cliente", th_gear:"Materiale", th_pickup:"Ritiro", th_return:"Restituzione",
       th_price:"Prezzo", th_paid:"Pagato", th_balance:"Saldo", th_actions:"Azioni",
@@ -254,8 +316,8 @@
       gate:"Session invalid or not authorized. Reload the page.",
       nav_health:"System status ›", nav_settings:"Site settings ›", nav_refresh:"Refresh",
       rentals_title:"Shop Rentals", rentals_open:"Open /rental ›", rentals_sub:"Gear still out and open payments.",
-      st_collect:"To collect today", st_rettoday:"Returns today", st_overdue:"Overdue",
-      cat_all:"All", cat_active:"Active", cat_done:"Finished",
+      st_collect:"To collect today", st_rettoday:"Returns today", st_overdue:"Overdue", st_tocomplete:"To complete",
+      cat_all:"All", cat_todo:"To complete", cat_active:"Active", cat_done:"Finished", b_tocomplete:"To complete",
       sub_all:"All", sub_pay:"To pay", sub_return:"To return",
       th_client:"Client", th_gear:"Gear", th_pickup:"Pickup", th_return:"Return",
       th_price:"Price", th_paid:"Paid", th_balance:"Balance", th_actions:"Actions",
@@ -296,6 +358,7 @@
   // rental status helpers
   function bal(r){ return r.price-r.paid; }
   function isDone(r){ return !!r.returned && bal(r)<=0; }
+  function toComplete(){ var has={}; rentalsData.forEach(function(r){ has[r.client_id]=1; }); return current.filter(function(c){ return c.point==='shop' && !has[c.id]; }); }
 
   // ---- language ----
   window.setLang=function(l){
@@ -347,6 +410,7 @@
     var main=document.getElementById('rcatTabs'); if(!main) return;
     main.innerHTML=
       '<button data-c="all"'+(rcat==='all'?' class="on"':'')+'>'+t('cat_all')+'</button>'+
+      '<button data-c="todo"'+(rcat==='todo'?' class="on"':'')+'>'+t('cat_todo')+'</button>'+
       '<button data-c="active"'+(rcat==='active'?' class="on"':'')+'>'+t('cat_active')+'</button>'+
       '<button data-c="done"'+(rcat==='done'?' class="on"':'')+'>'+t('cat_done')+'</button>';
     main.querySelectorAll('button').forEach(function(b){ b.addEventListener('click', function(){ rcat=b.getAttribute('data-c'); if(rcat!=='active') rsub='all'; dayFilter=null; buildCatTabs(); renderRentals(); }); });
@@ -364,6 +428,7 @@
   // ---- calendar ----
   window.calStep=function(n){ calM+=n; if(calM<0){calM=11;calY--;} if(calM>11){calM=0;calY++;} renderCalendar(); };
   window.setDayFilter=function(k){ dayFilter=(dayFilter===k?null:k); renderCalendar(); renderRentals(); };
+  window.toggleCard=function(el){ el.parentNode.classList.toggle('open'); };
   function renderCalendar(){
     var cont=document.getElementById('calendar'); if(!cont) return;
     var pick={}, ret={}, over={}, todayK=dkey(new Date());
@@ -403,7 +468,9 @@
         else if(rk<todayK) overdue++;
       }
     });
+    var tc=toComplete();
     document.getElementById('rstats').innerHTML=
+      '<div class="stat todo"><div class="n">'+tc.length+'</div><div class="l">'+t('st_tocomplete')+'</div></div>'+
       '<div class="stat"><div class="n">'+eur(collectToday)+'</div><div class="l">'+t('st_collect')+'</div></div>'+
       '<div class="stat warn"><div class="n">'+retToday+'</div><div class="l">'+t('st_rettoday')+'</div></div>'+
       '<div class="stat bad"><div class="n">'+overdue+'</div><div class="l">'+t('st_overdue')+'</div></div>';
@@ -414,25 +481,48 @@
       dfb.innerHTML='<span>'+t('day_label')+': '+p[2]+'/'+p[1]+'/'+p[0]+'</span><button class="chip" onclick="setDayFilter(\''+dayFilter+'\')">'+t('day_clear')+'</button>';
     } else dfb.hidden=true;
 
+    var rows=document.getElementById('rrows'), cards=document.getElementById('rcards');
+
+    // "Da completare": clienti shop senza alcun noleggio ancora creato
+    if(rcat==='todo' && !dayFilter){
+      if(!tc.length){ rows.innerHTML='<tr><td colspan="8"><div class="empty">'+t('nothing')+'</div></td></tr>'; cards.innerHTML='<div class="empty">'+t('nothing')+'</div>'; return; }
+      rows.innerHTML=tc.map(function(c){
+        return '<tr>'+
+          '<td>'+esc(c.first_name+' '+c.last_name)+'<br><span style="font-size:12px;color:var(--muted)">'+esc(c.phone||'')+'</span></td>'+
+          '<td>—</td><td>—</td>'+
+          '<td><span class="st todo">'+t('b_tocomplete')+'</span></td>'+
+          '<td class="num">—</td><td class="num">—</td><td class="num">—</td>'+
+          '<td><a class="chip" href="/rental?c='+c.id+'">'+t('open_rental')+'</a></td>'+
+        '</tr>';
+      }).join('');
+      cards.innerHTML=tc.map(function(c){
+        return '<div class="rc2 s-todo"><div class="rc2-top" onclick="toggleCard(this)"><div><div class="rc2-nm">'+esc(c.first_name+' '+c.last_name)+'</div><div class="rc2-ph">'+esc(c.phone||'')+'</div></div><div class="rc2-right"><span class="st todo">'+t('b_tocomplete')+'</span><span class="chev">▾</span></div></div>'+
+          '<div class="rc2-body"><a class="chip" href="/rental?c='+c.id+'">'+t('open_rental')+'</a></div></div>';
+      }).join('');
+      return;
+    }
+
     var list=rentalsData.filter(function(r){
       if(dayFilter){ return dkey(new Date(r.start_at))===dayFilter || dkey(retDate(r))===dayFilter; }
       if(rcat==='all') return true;
       if(rcat==='done') return isDone(r);
-      // active
-      if(!(!isDone(r))) return false;
+      if(isDone(r)) return false; // active = non terminato
       if(rsub==='pay') return bal(r)>0;
       if(rsub==='return') return !r.returned;
       return true;
     }).sort(function(a,b){ return retDate(a)-retDate(b); });
 
-    var rows=document.getElementById('rrows');
-    if(!list.length){ rows.innerHTML='<tr><td colspan="8"><div class="empty">'+t('nothing')+'</div></td></tr>'; return; }
+    if(!list.length){ rows.innerHTML='<tr><td colspan="8"><div class="empty">'+t('nothing')+'</div></td></tr>'; cards.innerHTML='<div class="empty">'+t('nothing')+'</div>'; return; }
+
+    function badge(r,rk){ var ov=(!r.returned && rk<todayK), td=(!r.returned && rk===todayK);
+      return r.returned ? '<span class="st done">'+t('b_returned')+'</span>'
+        : (ov?'<span class="st pay">'+t('b_overdue')+'</span>':(td?'<span class="st ret">'+t('b_today')+'</span>':'<span class="st active">'+t('cat_active')+'</span>')); }
+
     rows.innerHTML=list.map(function(r){
-      var rd=retDate(r), rk=dkey(rd), b=bal(r), overdue=(!r.returned && rk<todayK), istoday=(!r.returned && rk===todayK);
-      var retCell = r.returned
-        ? '<span class="st done">'+t('b_returned')+'</span>'
-        : fmtDT(rd)+(overdue?' <span class="st pay">'+t('b_overdue')+'</span>':(istoday?' <span class="st ret">'+t('b_today')+'</span>':''));
-      return '<tr'+(overdue?' class="over"':'')+(r.returned?' style="opacity:.6"':'')+'>'+
+      var rd=retDate(r), rk=dkey(rd), b=bal(r), ov=(!r.returned && rk<todayK), td=(!r.returned && rk===todayK);
+      var retCell = r.returned ? '<span class="st done">'+t('b_returned')+'</span>'
+        : fmtDT(rd)+(ov?' <span class="st pay">'+t('b_overdue')+'</span>':(td?' <span class="st ret">'+t('b_today')+'</span>':''));
+      return '<tr'+(ov?' class="over"':'')+(r.returned?' style="opacity:.6"':'')+'>'+
         '<td>'+esc(cliName(r.client_id))+'<br><span style="font-size:12px;color:var(--muted)">'+esc(cliPhone(r.client_id))+'</span></td>'+
         '<td>'+esc(r.item)+(r.extras?'<br><span style="font-size:12px;color:var(--muted)">'+esc(r.extras)+'</span>':'')+'</td>'+
         '<td>'+fmtDT(new Date(r.start_at))+'</td>'+
@@ -442,6 +532,21 @@
         '<td class="num" style="'+(b>0?'color:var(--danger);font-weight:700':'')+'">'+eur(b)+'</td>'+
         '<td><a class="chip" href="/rental?c='+r.client_id+'">'+t('open_rental')+'</a></td>'+
       '</tr>';
+    }).join('');
+
+    cards.innerHTML=list.map(function(r){
+      var rd=retDate(r), rk=dkey(rd), b=bal(r);
+      var cls = r.returned?'s-done':(rk<todayK?'s-pay':(rk===todayK?'s-ret':'s-active'));
+      return '<div class="rc2 '+cls+'">'+
+        '<div class="rc2-top" onclick="toggleCard(this)"><div><div class="rc2-nm">'+esc(cliName(r.client_id))+'</div><div class="rc2-ph">'+esc(cliPhone(r.client_id))+'</div></div>'+
+          '<div class="rc2-right">'+badge(r,rk)+'<span class="chev">▾</span></div></div>'+
+        '<div class="rc2-body">'+
+          '<div class="rc2-row"><span class="k">'+t('th_gear')+'</span><span>'+esc(r.item)+(r.extras?' · '+esc(r.extras):'')+'</span></div>'+
+          '<div class="rc2-row"><span class="k">'+t('th_pickup')+'</span><span>'+fmtDT(new Date(r.start_at))+'</span></div>'+
+          '<div class="rc2-row"><span class="k">'+t('th_return')+'</span><span>'+(r.returned?t('b_returned'):fmtDT(rd))+'</span></div>'+
+          '<div class="rc2-row"><span class="k">'+t('th_balance')+'</span><span style="'+(b>0?'color:var(--danger);font-weight:700':'')+'">'+eur(b)+' · '+eur(r.paid)+'/'+eur(r.price)+'</span></div>'+
+          '<a class="chip" href="/rental?c='+r.client_id+'">'+t('open_rental')+'</a>'+
+        '</div></div>';
     }).join('');
   }
 
