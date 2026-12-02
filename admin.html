@@ -179,7 +179,7 @@
   .rc2-call a{margin-top:0;padding:0;border:none;background:none;font-size:13px;font-weight:700;color:var(--accent);text-decoration:none}
   .rc2-call a:hover{text-decoration:underline}
   .rc2-gear{color:var(--ink);font-weight:600}
-  .rc2-ic{display:inline-flex;gap:9px;vertical-align:middle;margin-right:3px}
+  .rc2-ic{display:inline-flex;gap:10px;vertical-align:middle;margin-left:10px;font-size:14px}
   .rc2-ic a{display:inline-flex;align-items:center;color:var(--accent);line-height:0}
   .rc2-ic a.wa{color:#25d366}
   .rc2-ic svg{width:1.25em;height:1.25em;display:block}
@@ -550,8 +550,8 @@
       var rd=retDate(r), rk=dkey(rd), b=bal(r);
       var cls = r.returned?(b>0?'s-pay':'s-done'):(rk<todayK?'s-pay':(rk===todayK?'s-ret':'s-active'));
       return '<div class="rc2 '+cls+'">'+
-        '<div class="rc2-top" onclick="toggleCard(this)"><div><div class="rc2-nm">'+esc(cliName(r.client_id))+'</div>'+
-          '<div class="rc2-ph">'+callIcons(cliPhone(r.client_id))+(r.item?' <span class="rc2-gear">'+esc(r.item)+'</span>':'')+'</div></div>'+
+        '<div class="rc2-top" onclick="toggleCard(this)"><div><div class="rc2-nm">'+esc(cliName(r.client_id))+callIcons(cliPhone(r.client_id))+'</div>'+
+          (r.item?'<div class="rc2-ph"><span class="rc2-gear">'+esc(r.item)+'</span></div>':'')+'</div>'+
           '<div class="rc2-right">'+badge(r,rk)+'<span class="chev">▾</span></div></div>'+
         '<div class="rc2-body">'+
           '<div class="rc2-row"><span class="k">'+t('th_phone')+'</span><span>'+esc(cliPhone(r.client_id)||'—')+'</span></div>'+
@@ -611,8 +611,8 @@
     var mk=c.marketing_consent?'<span class="pill yes">'+t('yes')+'</span>':'<span class="pill">'+t('no')+'</span>';
     return '<div class="rc2">'+
       '<div class="rc2-top" onclick="toggleCard(this)"><div>'+
-        '<div class="rc2-nm">'+esc(c.first_name)+' '+esc(c.last_name)+'</div>'+
-        '<div class="rc2-ph">'+callIcons(c.phone)+(c.activity?' <span class="rc2-gear">'+esc(c.activity)+'</span>':'')+'</div></div>'+
+        '<div class="rc2-nm">'+esc(c.first_name)+' '+esc(c.last_name)+callIcons(c.phone)+'</div>'+
+        (c.activity?'<div class="rc2-ph"><span class="rc2-gear">'+esc(c.activity)+'</span></div>':'')+'</div>'+
         '<div class="rc2-right">'+pointPill(c.point)+'<span class="chev">▾</span></div></div>'+
       '<div class="rc2-body">'+
         '<div class="rc2-row"><span class="k">'+t('th_phone')+'</span><span>'+esc(c.phone||'—')+'</span></div>'+
