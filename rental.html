@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="it">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -14,105 +14,134 @@
     --line:#9fb0bf; --line-strong:#6f8393;
     --cta:#1d2635; --cta-ink:#ffffff;
     --accent:#0a6a72; --accent-soft:#dff0f0;
-    --warn:#a86814; --warn-soft:#f6ecd8;
-    --danger:#a5301c; --danger-soft:#f6dfd9; --radius:16px; --gutter:18px;
+    --danger:#a5301c;
+    --st-done:#6b7985; --st-done-s:#e7ecf0;
+    --st-pay:#a5301c;  --st-pay-s:#f6ddd7;
+    --st-return:#b7620f; --st-return-s:#fbe7d2;
+    --st-active:#1d7a4d; --st-active-s:#d8efe2;
+    --st-todo:#3b82f6; --st-todo-s:#dbeafe;
+    --radius:14px; --gutter:16px;
   }
   *{box-sizing:border-box}
   html,body{margin:0}
   body{background:var(--ground);color:var(--ink);
     font-family:"Atkinson Hyperlegible", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    font-size:17px;line-height:1.45;-webkit-font-smoothing:antialiased;}
-  .wrap{max-width:700px;margin:0 auto;padding-inline:var(--gutter);padding-block:20px 44px}
-  h1{font-weight:700;font-size:30px;margin:0 0 2px}
-  .sub{color:var(--muted);font-size:15px;margin:0 0 18px}
-  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-  .topact{display:flex;gap:8px}
+    font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1120px;margin:0 auto;padding-inline:var(--gutter);padding-block:16px 44px}
+  h1{font-weight:700;font-size:23px;margin:0}
+  .sub{color:var(--muted);font-size:14px;margin:2px 0 14px}
+  /* top bar */
+  .topbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .topbar .grow{flex:1}
   .tbtn{font:inherit;font-size:14px;font-weight:700;text-decoration:none;color:var(--ink);
-    background:var(--surface);border:2px solid var(--line-strong);border-radius:10px;padding:9px 13px;cursor:pointer}
+    background:var(--surface);border:2px solid var(--line-strong);border-radius:10px;padding:8px 12px;cursor:pointer}
   .tbtn:hover{border-color:var(--accent)}
-  .card{background:var(--surface);border:2px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px}
+  .langsw{display:inline-flex;border:2px solid var(--line-strong);border-radius:10px;overflow:hidden}
+  .langsw button{font:inherit;font-weight:700;font-size:13px;border:none;background:var(--surface);color:var(--muted);padding:8px 11px;cursor:pointer}
+  .langsw button.on{background:var(--cta);color:#fff}
+  .card{background:var(--surface);border:2px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:14px}
   /* login */
   .login{max-width:380px;margin:50px auto}
-  label.lg{display:block;font-weight:700;font-size:15px;margin:14px 0 6px}
   input[type=password],input[type=search],select,input[type=text],input[type=number],input[type=datetime-local],textarea{
-    font:inherit;font-size:18px;color:var(--ink);background:var(--surface);
-    border:2px solid var(--line-strong);border-radius:11px;padding:12px 13px;width:100%;min-height:54px}
-  textarea{min-height:70px;resize:vertical}
-  select:focus,input:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 30%,transparent)}
-  .rowck{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:15px}
-  .rowck input{width:22px;height:22px;accent-color:var(--accent)}
-  .btn{font:inherit;font-weight:700;font-size:18px;background:var(--cta);color:var(--cta-ink);border:none;border-radius:12px;padding:14px 16px;cursor:pointer;width:100%;min-height:56px}
+    font:inherit;font-size:15px;color:var(--ink);background:var(--surface);
+    border:2px solid var(--line-strong);border-radius:10px;padding:10px 11px;width:100%;min-height:44px}
+  textarea{min-height:60px;resize:vertical}
+  select:focus,input:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 28%,transparent)}
+  .btn{font:inherit;font-weight:700;font-size:16px;background:var(--cta);color:var(--cta-ink);border:none;border-radius:11px;padding:12px 16px;cursor:pointer;width:100%;min-height:48px}
   .btn:hover{filter:brightness(1.1)}
-  .err{color:var(--danger);font-weight:700;font-size:15px;margin-top:12px;min-height:1px}
 
-  .search{margin-bottom:14px}
-  .clist{display:flex;flex-direction:column;gap:10px}
-  .crow{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;
-    font:inherit;background:var(--surface-2);border:2px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;width:100%}
+  /* layout: list + panel */
+  .layout{display:flex;gap:16px;align-items:flex-start}
+  .col-list{flex:0 0 360px;min-width:0}
+  .col-panel{flex:1;min-width:0}
+  @media(max-width:860px){ .layout{flex-direction:column} .col-list,.col-panel{flex:1 1 auto;width:100%} }
+
+  /* filters */
+  .filters{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+  .toggle{display:inline-flex;flex-wrap:wrap;gap:2px;background:var(--surface-2);border:2px solid var(--line);border-radius:12px;padding:3px}
+  .toggle button{font:inherit;font-weight:700;font-size:13px;border:none;background:none;color:var(--muted);padding:7px 11px;border-radius:9px;cursor:pointer;white-space:nowrap}
+  .toggle button.on{background:var(--cta);color:#fff}
+
+  .clist{display:flex;flex-direction:column;gap:8px;max-height:none}
+  .crow{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;
+    font:inherit;background:var(--surface);border:2px solid var(--line);border-left-width:4px;border-radius:11px;padding:11px 13px;cursor:pointer;width:100%}
   .crow:hover{border-color:var(--accent)}
-  .crow .nm{font-weight:700;font-size:18px}
-  .crow .meta{font-size:14px;color:var(--muted)}
-  .pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap}
-  .pill.todo{background:var(--surface);color:var(--muted);border:2px solid var(--line)}
-  .pill.due{background:var(--warn-soft);color:var(--warn)}
-  .pill.active{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
-  .pill.done{background:var(--accent-soft);color:var(--accent)}
-  .pill.open{background:var(--danger-soft);color:var(--danger)}
-  .pills{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:0 0 auto}
-  .backbtn{font:inherit;font-weight:600;color:var(--muted);background:none;border:none;cursor:pointer;padding:6px 0;margin-bottom:8px}
+  .crow.sel{border-color:var(--cta);box-shadow:0 0 0 2px var(--cta) inset}
+  .crow.w-pay{border-left-color:var(--st-pay)} .crow.w-ret{border-left-color:var(--st-return)}
+  .crow.w-active{border-left-color:var(--st-active)} .crow.w-done{border-left-color:var(--st-done)}
+  .crow.w-todo{border-left-color:var(--st-todo)}
+  .crow .nm{font-weight:700;font-size:15.5px}
+  .crow .meta{font-size:13px;color:var(--muted)}
+  .pill{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+  .pill.s-todo{background:var(--st-todo-s);color:#1e40af}
+  .pill.s-ret{background:var(--st-return-s);color:var(--st-return)}
+  .pill.s-active{background:var(--st-active-s);color:var(--st-active)}
+  .pill.s-done{background:var(--st-done-s);color:var(--st-done)}
+  .pill.s-pay{background:var(--st-pay-s);color:var(--st-pay)}
+  .pills{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;flex:0 0 auto}
+  .empty{color:var(--muted);font-size:14px;padding:10px 2px}
 
-  .cli-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-  .cli-head .nm{font-weight:700;font-size:22px}
-  .cli-head .contact{font-size:14px;color:var(--muted)}
+  /* panel */
+  .ph{color:var(--muted);font-size:15px;padding:30px 14px;text-align:center}
+  .cli-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  .cli-head .nm{font-weight:700;font-size:20px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .cli-head .contact{font-size:13px;color:var(--muted);margin-top:2px}
   .totbox{text-align:right}
-  .totbox .lab{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-  .totbox .val{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+  .totbox .lab{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .totbox .val{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
   .totbox .val.open{color:var(--danger)}
+  .backbtn{font:inherit;font-weight:600;color:var(--muted);background:none;border:none;cursor:pointer;padding:4px 0;margin-bottom:6px}
+  /* contact icons */
+  .ic{display:inline-flex;gap:9px;vertical-align:middle;font-size:14px}
+  .ic a{display:inline-flex;align-items:center;color:var(--accent);line-height:0}
+  .ic a.wa{color:#25d366}
+  .ic svg{width:1.2em;height:1.2em;display:block}
 
-  .line{border:2px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
-  .line.ret{opacity:.6}
+  .line{border:2px solid var(--line);border-left-width:4px;border-radius:11px;padding:11px 13px;margin-bottom:9px;background:var(--surface)}
+  .line.s-pay{border-left-color:var(--st-pay);background:var(--st-pay-s)}
+  .line.s-ret{border-left-color:var(--st-return);background:var(--st-return-s)}
+  .line.s-active{border-left-color:var(--st-active);background:var(--st-active-s)}
+  .line.s-done{border-left-color:var(--st-done);background:var(--st-done-s)}
   .line-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
-  .line .it{font-weight:700;font-size:17px}
-  .line .ex{font-size:13px;color:var(--muted)}
-  .line .when{font-size:13.5px;color:var(--muted);margin-top:3px}
-  .line .money{font-size:14px;margin-top:4px;font-variant-numeric:tabular-nums}
+  .line .it{font-weight:700;font-size:16px}
+  .line .ex{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .line .when{font-size:13px;color:var(--muted);margin-top:3px}
+  .line .money{font-size:13.5px;margin-top:3px;font-variant-numeric:tabular-nums}
   .bal-open{color:var(--danger);font-weight:700}
-  .bal-ok{color:var(--accent);font-weight:700}
-  .line-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-  .mini{font:inherit;font-size:14px;font-weight:700;border-radius:9px;padding:8px 12px;cursor:pointer;border:2px solid var(--line)}
-  .mini.edit{background:var(--surface-2);color:var(--ink)}
+  .bal-ok{color:var(--st-active);font-weight:700}
+  .line-actions{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}
+  .mini{font:inherit;font-size:13px;font-weight:700;border-radius:9px;padding:7px 11px;cursor:pointer;border:2px solid var(--line);background:var(--surface);color:var(--ink)}
   .mini.ret{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
-  .mini.del{background:var(--surface);color:var(--danger);border-color:color-mix(in srgb,var(--danger) 45%,var(--line))}
+  .mini.del{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 45%,var(--line))}
   .mini.delc{background:var(--danger);color:#fff;border-color:var(--danger)}
-  .empty{color:var(--muted);font-size:14px;padding:8px 0 14px}
-  .addbtn{font:inherit;font-weight:700;font-size:17px;background:var(--accent-soft);color:var(--accent);
-    border:2px solid var(--accent);border-radius:12px;padding:12px 16px;cursor:pointer;width:100%;margin-top:8px}
+  .addbtn{font:inherit;font-weight:700;font-size:15px;background:var(--accent-soft);color:var(--accent);
+    border:2px solid var(--accent);border-radius:11px;padding:11px 15px;cursor:pointer;width:100%;margin-top:6px}
 
-  .addform{margin-top:14px;padding-top:14px;border-top:2px dashed var(--line)}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .addform{margin-top:12px;padding-top:12px;border-top:2px dashed var(--line)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .full{grid-column:1/-1}
   @media (max-width:520px){ .grid{grid-template-columns:1fr} }
-  label.f{display:flex;flex-direction:column;gap:6px}
-  .flab{font-size:14px;font-weight:700}
-  .extras{display:flex;flex-wrap:wrap;gap:10px}
-  .extras label{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;
-    border:2px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;background:var(--surface-2)}
-  .extras input{width:22px;height:22px;accent-color:var(--accent)}
-  .save{margin-top:8px}
-  .cancel{font:inherit;font-weight:600;color:var(--muted);background:none;border:none;cursor:pointer;padding:10px;width:100%}
-  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--cta);color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
+  label.f{display:flex;flex-direction:column;gap:5px}
+  .flab{font-size:13px;font-weight:700}
+  .hint{font-size:12px;color:var(--muted);font-weight:400}
+  .extras{display:flex;flex-wrap:wrap;gap:8px}
+  .extras label{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:600;
+    border:2px solid var(--line);border-radius:999px;padding:7px 12px;cursor:pointer;background:var(--surface-2)}
+  .extras input{width:20px;height:20px;accent-color:var(--accent)}
+  .rowck{display:flex;align-items:center;gap:9px;font-size:14px}
+  .rowck input{width:20px;height:20px;accent-color:var(--accent)}
+  .save{margin-top:10px}
+  .cancel{font:inherit;font-weight:600;color:var(--muted);background:none;border:none;cursor:pointer;padding:9px;width:100%}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--cta);color:#fff;padding:11px 17px;border-radius:11px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
   .toast.show{opacity:1}
 </style>
 </head>
 <body>
 <div class="wrap" id="root">
-  <!-- Gate (shown only if the Cloudflare Access identity is missing) -->
   <div class="card login" id="gate" hidden>
     <h1>Shaka Rental</h1>
-    <p class="sub">Session invalid or not authorized. Reload the page.</p>
+    <p class="sub" id="gateMsg">Session invalid or not authorized. Reload the page.</p>
   </div>
-
-  <!-- App -->
   <div id="app" hidden></div>
 </div>
 <div class="toast" id="toast"></div>
@@ -122,9 +151,101 @@
   var ITEMS = ["Windsurf rental","Kite rental","Kite lesson","Wingfoil rental","Surf rental","Bodyboard / Skimboard rental","Skate rental","Other"];
   var EXTRAS = ["Wetsuit","Helmet","Harness","Carbon boom"];
 
-  var clients = [], rentals = [], selId = null, editing = null, pendingDel = null; // editing: rental id or 'new'
+  // listino prezzi (fasce giorni) -- copia da js/site-data.js (PRICES.shop)
+  var PRICES = {
+    windsurf:  {1:65, 4:243, 6:325, 9:455, 12:535},
+    kite:      {1:85, 4:280, 6:375, 9:525, 12:620},
+    wing:      {1:95, 4:320, 6:445, 9:620, 12:735},
+    surf_soft: {1:18, 4:65, 6:100, 9:140, 12:165},
+    surf_hard: {1:23, 4:85, 6:120, 9:165, 12:195},
+    bboard:    {1:8, 4:30, 6:40, 9:53, 12:70},
+    skate:     {1:11, 4:35, 6:50}
+  };
+  var ITEM_KEY = { "Windsurf rental":"windsurf", "Kite rental":"kite", "Wingfoil rental":"wing",
+    "Bodyboard / Skimboard rental":"bboard", "Skate rental":"skate" };
+  var CARBON_PER_DAY = 10;
 
-  function toast(msg){ var t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(function(){t.classList.remove('show');},1600); }
+  // prezzo per una fascia; per giorni fuori fascia interpola tra le fasce vicine
+  function fareFor(key, days){
+    var t=PRICES[key]; if(!t) return null;
+    if(t[days]!=null) return t[days];
+    var ds=Object.keys(t).map(Number).sort(function(a,b){return a-b;});
+    if(days<=ds[0]) return t[ds[0]];
+    for(var i=0;i<ds.length-1;i++){ if(days>ds[i] && days<ds[i+1]){ var lo=ds[i],hi=ds[i+1]; var m=(t[hi]-t[lo])/(hi-lo); return Math.round(t[lo]+(days-lo)*m); } }
+    var n=ds.length, a=ds[n-2], b=ds[n-1]; var mm=(t[b]-t[a])/(b-a); return Math.round(t[b]+(days-b)*mm);
+  }
+  function autoPrice(item, days, surfType, carbon){
+    var base=null;
+    if(item==='Surf rental') base=fareFor(surfType==='hard'?'surf_hard':'surf_soft', days);
+    else { var k=ITEM_KEY[item]; base = k?fareFor(k,days):null; }
+    if(base==null) return null; // Kite lesson / Other: a mano
+    if(carbon) base += CARBON_PER_DAY*days;
+    return base;
+  }
+
+  // ---- i18n ----
+  var T = {
+    it: {
+      title:"Rental", sub:"Check-in dello shop. Tocca un cliente per gestire il noleggio.",
+      admin:"Admin", refresh:"Aggiorna",
+      search_ph:"Cerca cliente (nome o telefono)…",
+      cat_all:"Tutti", cat_todo:"Da completare", cat_active:"Attivo", cat_done:"Terminato",
+      sub_all:"Tutti", sub_pay:"Da pagare", sub_return:"Da restituire",
+      p_todo:"Da completare", p_due:"Da restituire", p_active:"Attivo", p_done:"Terminato", p_bal:"Saldo",
+      none:"Nessun cliente in questo stato. Cambia filtro o cerca per nome.",
+      pick_ph:"Seleziona un cliente a sinistra per gestire i noleggi.",
+      pick_ph_m:"Tocca un cliente per gestire i noleggi.",
+      close:"✕ Chiudi scheda", cli_bal:"Saldo cliente",
+      no_rentals:"Nessun noleggio ancora.",
+      add:"+ Aggiungi materiale / servizio",
+      returned:"RESTITUITO", settled:"Saldato", bal:"Saldo",
+      start:"Ritiro", ret:"Reso", price:"Prezzo", paid:"Pagato", days_s:"g",
+      edit:"Modifica / Saldo", mark_ret:"Segna restituito", del:"Elimina", del_ok:"Conferma elimina",
+      f_item:"Materiale / servizio", f_surf:"Tavola surf", f_soft:"Soft", f_hard:"Hard",
+      f_extras:"Extra", f_days:"Giorni (24h)", f_start:"Ritiro (data + ora)",
+      f_price:"Prezzo €", f_price_hint:"calcolato dal listino, modificabile", f_paid:"Pagato €",
+      f_notes:"Note", f_notes_ph:"Misura tavola/vela, numero di serie, dettaglio se Altro",
+      f_ret:"Materiale restituito", save:"Salva", cancel:"Annulla",
+      t_updated:"Aggiornato", t_saved:"Salvato", t_saveerr:"Errore salvataggio",
+      t_deleted:"Noleggio eliminato", t_delerr:"Errore eliminazione", t_referr:"Errore aggiornamento",
+      gate:"Sessione non valida o non autorizzata. Ricarica la pagina.",
+      mat_one:"materiale", mat_many:"materiali"
+    },
+    en: {
+      title:"Rental", sub:"Shop check-ins. Tap a client to manage the rental.",
+      admin:"Admin", refresh:"Refresh",
+      search_ph:"Search client (name or phone)…",
+      cat_all:"All", cat_todo:"To do", cat_active:"Active", cat_done:"Done",
+      sub_all:"All", sub_pay:"To pay", sub_return:"To return",
+      p_todo:"To do", p_due:"To return", p_active:"Active", p_done:"Done", p_bal:"Balance",
+      none:"No client in this state. Change filter or search by name.",
+      pick_ph:"Select a client on the left to manage rentals.",
+      pick_ph_m:"Tap a client to manage rentals.",
+      close:"✕ Close card", cli_bal:"Client balance",
+      no_rentals:"No rentals yet.",
+      add:"+ Add gear / service",
+      returned:"RETURNED", settled:"Settled", bal:"Balance",
+      start:"Start", ret:"Return", price:"Price", paid:"Paid", days_s:"d",
+      edit:"Edit / Balance", mark_ret:"Mark returned", del:"Delete", del_ok:"Confirm delete",
+      f_item:"Gear / service", f_surf:"Surf board", f_soft:"Soft", f_hard:"Hard",
+      f_extras:"Extras", f_days:"Days (24h)", f_start:"Start (date + time)",
+      f_price:"Price €", f_price_hint:"from price list, editable", f_paid:"Paid €",
+      f_notes:"Notes", f_notes_ph:"Board/sail size, serial number, detail if Other",
+      f_ret:"Gear returned", save:"Save", cancel:"Cancel",
+      t_updated:"Updated", t_saved:"Saved", t_saveerr:"Save error",
+      t_deleted:"Rental deleted", t_delerr:"Delete error", t_referr:"Refresh error",
+      gate:"Session invalid or not authorized. Reload the page.",
+      mat_one:"item", mat_many:"items"
+    }
+  };
+  var lang = 'it';
+  try{ var sv=localStorage.getItem('shaka_admin_lang'); if(sv==='it'||sv==='en') lang=sv; }catch(e){}
+  function t(k){ return (T[lang]&&T[lang][k])!=null ? T[lang][k] : (T.en[k]||k); }
+
+  var clients = [], rentals = [], selId = null, editing = null, pendingDel = null;
+  var rcat='todo', rsub='all';
+
+  function toast(msg){ var el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); setTimeout(function(){el.classList.remove('show');},1600); }
   function eur(n){ return "€"+(Math.round(n*100)/100).toFixed(0); }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function pad(n){ return ("0"+n).slice(-2); }
@@ -133,10 +254,55 @@
   function nowLocalInput(){ var d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,16); }
   function isoFromLocal(v){ return v ? new Date(v).toISOString() : new Date().toISOString(); }
   function localFromIso(iso){ var d=new Date(iso); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,16); }
+  function dkey(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
 
   function rentalsOf(cid){ return rentals.filter(function(r){ return r.client_id===cid; }); }
-  function balOf(cid){ var b=0; rentalsOf(cid).forEach(function(r){ b += (r.price-r.paid); }); return b; }
-  function isToday(iso){ var d=new Date(iso), n=new Date(); return d.getFullYear()===n.getFullYear()&&d.getMonth()===n.getMonth()&&d.getDate()===n.getDate(); }
+  function balR(r){ return (r.price-r.paid); }
+  function balOf(cid){ var b=0; rentalsOf(cid).forEach(function(r){ b += balR(r); }); return b; }
+
+  function telHref(p){ return 'tel:'+String(p||'').replace(/\s+/g,''); }
+  function waHref(p){ return 'https://wa.me/'+String(p||'').replace(/[^0-9]/g,''); }
+  var SVG_TEL='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.4c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.4 0 .8-.3 1l-2.1 2.2z"/></svg>';
+  var SVG_WA='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 00-8.6 15l-1.4 5 5.1-1.3A10 10 0 1012 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1120.2 12 8.2 8.2 0 0112 20.2zm4.6-6.1c-.3-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-2-1.2 7.4 7.4 0 01-1.4-1.7c-.1-.3 0-.4.1-.5l.4-.5.3-.4v-.4c0-.1-.6-1.4-.8-1.9s-.4-.4-.6-.4h-.5a1 1 0 00-.7.3A2.9 2.9 0 006 8.8c0 1.7 1.2 3.3 1.4 3.6s2.4 3.7 5.9 5.1c.8.4 1.5.6 2 .7.8.3 1.6.2 2.2.1.7-.1 1.5-.6 1.7-1.2s.2-1.1.2-1.2z"/></svg>';
+  function icons(p){ if(!p) return ''; return '<span class="ic"><a href="'+telHref(p)+'" aria-label="tel">'+SVG_TEL+'</a><a class="wa" href="'+waHref(p)+'" target="_blank" rel="noopener" aria-label="WhatsApp">'+SVG_WA+'</a></span>'; }
+
+  // aggregate status of a client
+  function statusOf(c){
+    var rs=rentalsOf(c.id), todayK=dkey(new Date());
+    var hasRental=rs.length>0, totBal=balOf(c.id), anyOut=false, anyOver=false, anyRetToday=false;
+    rs.forEach(function(r){ if(!r.returned){ anyOut=true; var rk=dkey(retDate(r.start_at,r.days)); if(rk<todayK)anyOver=true; else if(rk===todayK)anyRetToday=true; } });
+    var done = hasRental && !anyOut && totBal<=0;
+    return { hasRental:hasRental, totBal:totBal, anyOut:anyOut, anyOver:anyOver, anyRetToday:anyRetToday, done:done };
+  }
+  function worstW(st){
+    if(!st.hasRental) return 'w-todo';
+    if(st.anyOver || st.totBal>0) return 'w-pay';
+    if(st.anyRetToday) return 'w-ret';
+    if(st.anyOut) return 'w-active';
+    return 'w-done';
+  }
+  function statusPill(st){
+    var w=worstW(st);
+    if(w==='w-todo') return '<span class="pill s-todo">'+t('p_todo')+'</span>';
+    if(w==='w-pay') return '<span class="pill s-pay">'+t('p_due')+'</span>';
+    if(w==='w-ret') return '<span class="pill s-ret">'+t('p_due')+'</span>';
+    if(w==='w-active') return '<span class="pill s-active">'+t('p_active')+'</span>';
+    return '<span class="pill s-done">'+t('p_done')+'</span>';
+  }
+  function balPill(st){ return st.totBal>0 ? '<span class="pill s-pay">'+t('p_bal')+' '+eur(st.totBal)+'</span>' : ''; }
+  function lineCls(r){ var todayK=dkey(new Date()), rk=dkey(retDate(r.start_at,r.days)), b=balR(r);
+    return r.returned?(b>0?'s-pay':'s-done'):(rk<todayK?'s-pay':(rk===todayK?'s-ret':'s-active')); }
+
+  function matchFilter(st){
+    if(rcat==='all') return true;
+    if(rcat==='todo') return !st.hasRental;
+    if(rcat==='done') return st.done;
+    // active = ha noleggi e non terminato
+    if(!st.hasRental || st.done) return false;
+    if(rsub==='pay') return st.totBal>0;
+    if(rsub==='return') return st.anyOut;
+    return true;
+  }
 
   // ---- data ----
   function api(path, opts){ opts=opts||{}; return fetch(path,opts).then(function(r){ if(r.status===401||r.status===403) throw new Error('auth'); return r.json(); }); }
@@ -147,13 +313,12 @@
     });
   }
 
-  // ---- init (identity from Cloudflare Access) ----
   function start(){
     loadAll().then(function(){
       document.getElementById('app').hidden = false;
-      renderApp();
-      openFromUrl();
+      renderApp(); openFromUrl();
     }).catch(function(){
+      document.getElementById('gateMsg').textContent=t('gate');
       document.getElementById('gate').hidden = false;
     });
   }
@@ -163,132 +328,143 @@
   }
   start();
 
-  // ---- render list ----
+  window.setLang=function(l){ lang=l; try{ localStorage.setItem('shaka_admin_lang',l); }catch(e){} renderApp(); };
+
   function renderApp(){
-    selId=null; editing=null;
-    var shopList = clients.filter(function(c){ return c.point==='shop'; });
+    editing=null;
     document.getElementById('app').innerHTML =
-      '<div class="topbar"><h1>Rental</h1><div class="topact">'+
-        '<button class="tbtn" onclick="refreshData()">↻ Refresh</button>'+
-        '<a class="tbtn" href="/admin">Admin ›</a></div></div>'+
-      '<p class="sub">Shop check-ins. Tap a client to manage the rental.</p>'+
-      '<div class="card">'+
-        '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">'+
-          '<input class="search" id="search" type="search" placeholder="Search client…" style="flex:1;min-width:150px">'+
-          '<select class="search" id="filter" style="min-width:210px">'+
-            '<option value="todo" selected>To do (new)</option>'+
-            '<option value="active">Active</option>'+
-            '<option value="due">Due back</option>'+
-            '<option value="open">Open balance</option>'+
-            '<option value="manage">To manage</option>'+
-            '<option value="all">All</option>'+
-          '</select>'+
-        '</div>'+
-        '<div class="clist" id="clist"></div></div><div id="panel"></div>';
+      '<div class="topbar"><h1>'+t('title')+'</h1><span class="grow"></span>'+
+        '<button class="tbtn" onclick="refreshData()">↻ '+t('refresh')+'</button>'+
+        '<a class="tbtn" href="/admin">'+t('admin')+' ›</a>'+
+        '<span class="langsw"><button id="lIt" class="'+(lang==='it'?'on':'')+'" onclick="setLang(\'it\')">IT</button><button id="lEn" class="'+(lang==='en'?'on':'')+'" onclick="setLang(\'en\')">EN</button></span>'+
+      '</div>'+
+      '<p class="sub">'+t('sub')+'</p>'+
+      '<div class="layout">'+
+        '<div class="col-list"><div class="card">'+
+          '<div class="filters">'+
+            '<input class="search" id="search" type="search" placeholder="'+t('search_ph')+'">'+
+            '<span class="toggle" id="catTabs"></span>'+
+            '<span class="toggle" id="subTabs" hidden></span>'+
+          '</div>'+
+          '<div class="clist" id="clist"></div>'+
+        '</div></div>'+
+        '<div class="col-panel"><div id="panel"></div></div>'+
+      '</div>';
     document.getElementById('search').addEventListener('input', renderList);
-    document.getElementById('filter').addEventListener('change', renderList);
+    buildTabs();
     renderList();
+    renderPanel();
   }
 
-  function statusOf(c){
-    var rs=rentalsOf(c.id), now=new Date(), endToday=new Date(); endToday.setHours(23,59,59,999);
-    var due=false, active=false;
-    rs.forEach(function(r){ if(!r.returned){ var rd=retDate(r.start_at,r.days); if(rd<=endToday) due=true; else active=true; } });
-    return { hasRental:rs.length>0, due:due, active:active, open:balOf(c.id) };
+  function buildTabs(){
+    var cats=[['all','cat_all'],['todo','cat_todo'],['active','cat_active'],['done','cat_done']];
+    document.getElementById('catTabs').innerHTML=cats.map(function(c){ return '<button class="'+(rcat===c[0]?'on':'')+'" onclick="setCat(\''+c[0]+'\')">'+t(c[1])+'</button>'; }).join('');
+    var sub=document.getElementById('subTabs');
+    if(rcat==='active'){ sub.hidden=false;
+      var subs=[['all','sub_all'],['pay','sub_pay'],['return','sub_return']];
+      sub.innerHTML=subs.map(function(c){ return '<button class="'+(rsub===c[0]?'on':'')+'" onclick="setSub(\''+c[0]+'\')">'+t(c[1])+'</button>'; }).join('');
+    } else sub.hidden=true;
   }
-  function matchFilter(st,f){
-    if(f==='all') return true;
-    if(f==='manage') return !st.hasRental || st.due || st.active || st.open>0;
-    if(f==='todo') return !st.hasRental;
-    if(f==='active') return st.active;
-    if(f==='due') return st.due;
-    if(f==='open') return st.open>0;
-    return true;
-  }
-  function retPill(st){
-    if(!st.hasRental) return '<span class="pill todo">To do</span>';
-    if(st.due) return '<span class="pill due">Due back</span>';
-    if(st.active) return '<span class="pill active">Active</span>';
-    return '<span class="pill done">Returned</span>';
-  }
-  function balPill(st){ return st.open>0 ? '<span class="pill open">Balance '+eur(st.open)+'</span>' : ''; }
-  window.renderApp = renderApp;
-  window.refreshData = function(){
-    loadAll().then(function(){ if(selId!=null){ renderPanel(); } else { renderList(); } toast('Updated'); })
-      .catch(function(){ toast('Refresh error'); });
+  window.setCat=function(c){ rcat=c; if(c!=='active') rsub='all'; buildTabs(); renderList(); };
+  window.setSub=function(s){ rsub=s; buildTabs(); renderList(); };
+
+  window.refreshData=function(){
+    loadAll().then(function(){ renderList(); if(selId!=null) renderPanel(); toast(t('t_updated')); })
+      .catch(function(){ toast(t('t_referr')); });
   };
-  window.closePanel = function(){ selId=null; editing=null; pendingDel=null; renderPanel(); window.scrollTo({top:0,behavior:'smooth'}); };
+
   function renderList(){
     var q=(document.getElementById('search')?document.getElementById('search').value:'').trim().toLowerCase();
-    var f=document.getElementById('filter')?document.getElementById('filter').value:'todo';
     var base=clients.filter(function(c){ return c.point==='shop'; });
-    if(q){ base=base.filter(function(c){ return (c.first_name+' '+c.last_name).toLowerCase().indexOf(q)>=0 || (c.email||'').toLowerCase().indexOf(q)>=0; }); }
-    var list=base.filter(function(c){ return matchFilter(statusOf(c), f); });
+    var list;
+    if(q){ // ricerca globale: ignora la categoria
+      list=base.filter(function(c){ return (c.first_name+' '+c.last_name).toLowerCase().indexOf(q)>=0 || (c.phone||'').toLowerCase().indexOf(q)>=0 || (c.email||'').toLowerCase().indexOf(q)>=0; });
+    } else {
+      list=base.filter(function(c){ return matchFilter(statusOf(c)); });
+    }
     var box=document.getElementById('clist');
-    if(!list.length){ box.innerHTML='<div class="empty">No client in this state. Change filter or search by name.</div>'; return; }
-    box.innerHTML = list.map(function(c){
-      var st=statusOf(c);
-      return '<button class="crow" onclick="pick('+c.id+')"><span><span class="nm">'+esc(c.first_name)+' '+esc(c.last_name)+'</span><br>'+
-        '<span class="meta">'+esc(c.activity||'')+' · '+esc(c.phone||'')+'</span></span>'+
-        '<span class="pills">'+retPill(st)+balPill(st)+'</span></button>';
+    if(!list.length){ box.innerHTML='<div class="empty">'+t('none')+'</div>'; return; }
+    box.innerHTML=list.map(function(c){
+      var st=statusOf(c), w=worstW(st);
+      return '<button class="crow '+w+(c.id===selId?' sel':'')+'" onclick="pick('+c.id+')"><span><span class="nm">'+esc(c.first_name)+' '+esc(c.last_name)+'</span><br>'+
+        '<span class="meta">'+esc(c.activity||'')+(c.phone?' · '+esc(c.phone):'')+'</span></span>'+
+        '<span class="pills">'+statusPill(st)+balPill(st)+'</span></button>';
     }).join('');
   }
 
-  window.pick=function(id){ selId=id; editing=null; pendingDel=null; renderPanel(); document.getElementById('panel').scrollIntoView({behavior:'smooth'}); };
+  window.pick=function(id){ selId=id; editing=null; pendingDel=null; renderList(); renderPanel();
+    if(window.matchMedia('(max-width:860px)').matches){ var p=document.getElementById('panel'); if(p) p.scrollIntoView({behavior:'smooth'}); } };
+  window.closePanel=function(){ selId=null; editing=null; pendingDel=null; renderList(); renderPanel(); window.scrollTo({top:0,behavior:'smooth'}); };
 
   function renderPanel(){
-    var p=document.getElementById('panel');
-    if(selId==null){ p.innerHTML=''; return; }
+    var p=document.getElementById('panel'); if(!p) return;
+    if(selId==null){ p.innerHTML='<div class="card"><div class="ph">'+(window.matchMedia('(max-width:860px)').matches?t('pick_ph_m'):t('pick_ph'))+'</div></div>'; return; }
     var c=clients.filter(function(x){return x.id===selId;})[0]; if(!c){ p.innerHTML=''; return; }
-    var rs=rentalsOf(selId), b=balOf(selId);
+    var rs=rentalsOf(selId).slice().sort(function(a,b){ return retDate(a.start_at,a.days)-retDate(b.start_at,b.days); });
+    var b=balOf(selId);
     var lines = rs.length ? rs.map(function(r){
-      var bl=r.price-r.paid, rd=retDate(r.start_at,r.days);
-      return '<div class="line'+(r.returned?' ret':'')+'">'+
-        '<div class="line-top"><span class="it">'+esc(r.item)+(r.returned?' · RETURNED':'')+'</span>'+
-          '<span class="'+(bl>0?'bal-open':'bal-ok')+'">'+(bl>0?'Balance '+eur(bl):'Settled')+'</span></div>'+
+      var bl=balR(r), rd=retDate(r.start_at,r.days);
+      return '<div class="line '+lineCls(r)+'">'+
+        '<div class="line-top"><span class="it">'+esc(r.item)+(r.returned?' · '+t('returned'):'')+'</span>'+
+          '<span class="'+(bl>0?'bal-open':'bal-ok')+'">'+(bl>0?t('bal')+' '+eur(bl):t('settled'))+'</span></div>'+
         (r.extras?'<div class="ex">'+esc(r.extras)+'</div>':'')+
         (r.notes?'<div class="ex">'+esc(r.notes)+'</div>':'')+
-        '<div class="when">Start '+fmtDT(r.start_at)+' · '+r.days+'d → Return '+fmtDT(rd.toISOString())+'</div>'+
-        '<div class="money">Price '+eur(r.price)+' · Paid '+eur(r.paid)+'</div>'+
+        '<div class="when">'+t('start')+' '+fmtDT(r.start_at)+' · '+r.days+t('days_s')+' → '+t('ret')+' '+fmtDT(rd.toISOString())+'</div>'+
+        '<div class="money">'+t('price')+' '+eur(r.price)+' · '+t('paid')+' '+eur(r.paid)+'</div>'+
         '<div class="line-actions">'+
-          '<button class="mini edit" onclick="editLine('+r.id+')">Edit / Balance</button>'+
-          (r.returned?'':'<button class="mini ret" onclick="markReturned('+r.id+')">Mark returned</button>')+
+          '<button class="mini" onclick="editLine('+r.id+')">'+t('edit')+'</button>'+
+          (r.returned?'':'<button class="mini ret" onclick="markReturned('+r.id+')">'+t('mark_ret')+'</button>')+
           (pendingDel===r.id
-            ? '<button class="mini delc" onclick="delLine('+r.id+')">Confirm delete</button>'
-            : '<button class="mini del" onclick="delLine('+r.id+')">Delete</button>')+
+            ? '<button class="mini delc" onclick="delLine('+r.id+')">'+t('del_ok')+'</button>'
+            : '<button class="mini del" onclick="delLine('+r.id+')">'+t('del')+'</button>')+
         '</div></div>';
-    }).join('') : '<div class="empty">No rentals yet.</div>';
+    }).join('') : '<div class="empty">'+t('no_rentals')+'</div>';
 
-    p.innerHTML='<div class="card"><button class="backbtn" onclick="closePanel()">✕ Close card</button>'+
-      '<div class="cli-head"><div><div class="nm">'+esc(c.first_name)+' '+esc(c.last_name)+'</div>'+
-        '<div class="contact">'+esc(c.email||'')+' · '+esc(c.phone||'')+'</div></div>'+
-        '<div class="totbox"><div class="lab">Client balance</div><div class="val '+(b>0?'open':'')+'">'+eur(b)+'</div></div></div>'+
+    p.innerHTML='<div class="card"><button class="backbtn" onclick="closePanel()">'+t('close')+'</button>'+
+      '<div class="cli-head"><div><div class="nm">'+esc(c.first_name)+' '+esc(c.last_name)+icons(c.phone)+'</div>'+
+        '<div class="contact">'+esc(c.email||'')+(c.phone?' · '+esc(c.phone):'')+'</div></div>'+
+        '<div class="totbox"><div class="lab">'+t('cli_bal')+'</div><div class="val '+(b>0?'open':'')+'">'+eur(b)+'</div></div></div>'+
       lines+
-      (editing?formHtml():'<button class="addbtn" onclick="startAdd()">+ Add gear / service</button>')+
+      (editing?formHtml(c):'<button class="addbtn" onclick="startAdd()">'+t('add')+'</button>')+
       '</div>';
   }
 
-  function formHtml(){
+  function formHtml(c){
     var e = (editing!=='new') ? rentals.filter(function(r){return r.id===editing;})[0] : null;
     var exArr = e && e.extras ? e.extras.split(',').map(function(s){return s.trim();}) : [];
+    // materiale preselezionato: per nuovo = attivita del check-in del cliente (se nella lista)
+    var preItem = e ? e.item : (c && c.activity && ITEMS.indexOf(c.activity)>=0 ? c.activity : ITEMS[0]);
     return '<div class="addform"><div class="grid">'+
-      '<label class="f full"><span class="flab">Gear / service</span><select id="f_item">'+
-        ITEMS.map(function(o){return '<option'+(e&&e.item===o?' selected':'')+'>'+o+'</option>';}).join('')+'</select></label>'+
-      '<label class="f full"><span class="flab">Extras</span><div class="extras">'+
-        EXTRAS.map(function(x,i){return '<label><input type="checkbox" id="f_ex'+i+'" value="'+x+'"'+(exArr.indexOf(x)>=0?' checked':'')+'> '+x+'</label>';}).join('')+'</div></label>'+
-      '<label class="f"><span class="flab">Days (24h)</span><select id="f_days">'+
+      '<label class="f full"><span class="flab">'+t('f_item')+'</span><select id="f_item" onchange="onFormChange()">'+
+        ITEMS.map(function(o){return '<option'+(preItem===o?' selected':'')+'>'+o+'</option>';}).join('')+'</select></label>'+
+      '<label class="f full" id="surfWrap"'+(preItem==='Surf rental'?'':' hidden')+'><span class="flab">'+t('f_surf')+'</span><select id="f_surf" onchange="onFormChange()">'+
+        '<option value="soft">'+t('f_soft')+'</option><option value="hard">'+t('f_hard')+'</option></select></label>'+
+      '<label class="f full"><span class="flab">'+t('f_extras')+'</span><div class="extras">'+
+        EXTRAS.map(function(x,i){return '<label><input type="checkbox" id="f_ex'+i+'" value="'+x+'"'+(exArr.indexOf(x)>=0?' checked':'')+' onchange="onFormChange()"> '+x+'</label>';}).join('')+'</div></label>'+
+      '<label class="f"><span class="flab">'+t('f_days')+'</span><select id="f_days" onchange="onFormChange()">'+
         Array.from({length:30},function(_,i){var v=i+1;return '<option'+(e&&e.days===v?' selected':'')+'>'+v+'</option>';}).join('')+'</select></label>'+
-      '<label class="f"><span class="flab">Start (date + time)</span><input type="datetime-local" id="f_start" value="'+(e?localFromIso(e.start_at):nowLocalInput())+'"></label>'+
-      '<label class="f"><span class="flab">Price €</span><input type="number" id="f_price" inputmode="decimal" value="'+(e?e.price:'')+'" placeholder="0"></label>'+
-      '<label class="f"><span class="flab">Paid €</span><input type="number" id="f_paid" inputmode="decimal" value="'+(e?e.paid:'')+'" placeholder="0"></label>'+
-      '<label class="f full"><span class="flab">Notes</span><textarea id="f_notes" placeholder="Board/sail size, serial number, detail if Other">'+(e&&e.notes?esc(e.notes):'')+'</textarea></label>'+
-      (e?'<label class="f full rowck" style="margin:0"><input type="checkbox" id="f_ret"'+(e.returned?' checked':'')+'> <span class="flab">Gear returned</span></label>':'')+
+      '<label class="f"><span class="flab">'+t('f_start')+'</span><input type="datetime-local" id="f_start" value="'+(e?localFromIso(e.start_at):nowLocalInput())+'"></label>'+
+      '<label class="f"><span class="flab">'+t('f_price')+' <span class="hint">('+t('f_price_hint')+')</span></span><input type="number" id="f_price" inputmode="decimal" value="'+(e?e.price:'')+'" placeholder="0"></label>'+
+      '<label class="f"><span class="flab">'+t('f_paid')+'</span><input type="number" id="f_paid" inputmode="decimal" value="'+(e?e.paid:'')+'" placeholder="0"></label>'+
+      '<label class="f full"><span class="flab">'+t('f_notes')+'</span><textarea id="f_notes" placeholder="'+t('f_notes_ph')+'">'+(e&&e.notes?esc(e.notes):'')+'</textarea></label>'+
+      (e?'<label class="f full rowck"><input type="checkbox" id="f_ret"'+(e.returned?' checked':'')+'> <span class="flab">'+t('f_ret')+'</span></label>':'')+
       '</div>'+
-      '<button class="btn save" id="f_save">Save</button>'+
-      '<button class="cancel" onclick="cancelForm()">Cancel</button></div>';
+      '<button class="btn save" id="f_save">'+t('save')+'</button>'+
+      '<button class="cancel" onclick="cancelForm()">'+t('cancel')+'</button></div>';
   }
 
-  window.startAdd=function(){ editing='new'; pendingDel=null; renderPanel(); bindSave(); };
+  // ricalcolo prezzo automatico (il campo resta modificabile)
+  window.onFormChange=function(){
+    var item=document.getElementById('f_item').value;
+    var sw=document.getElementById('surfWrap'); if(sw) sw.hidden = (item!=='Surf rental');
+    var days=parseInt(document.getElementById('f_days').value,10)||1;
+    var surf=document.getElementById('f_surf')?document.getElementById('f_surf').value:'soft';
+    var carbon=false; EXTRAS.forEach(function(x,i){ if(x==='Carbon boom'){ var el=document.getElementById('f_ex'+i); if(el&&el.checked) carbon=true; } });
+    var auto=autoPrice(item,days,surf,carbon);
+    if(auto!=null){ var pe=document.getElementById('f_price'); if(pe) pe.value=auto; }
+  };
+
+  window.startAdd=function(){ editing='new'; pendingDel=null; renderPanel(); bindSave(); onFormChange(); };
   window.editLine=function(id){ editing=id; pendingDel=null; renderPanel(); bindSave(); };
   window.cancelForm=function(){ editing=null; renderPanel(); };
   function bindSave(){ var b=document.getElementById('f_save'); if(b) b.addEventListener('click', saveLine); }
@@ -319,21 +495,18 @@
   function save(payload){
     api('/rental/api/rental', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(payload) })
       .then(function(res){ if(res&&res.ok){ return loadAll(); } throw new Error('save'); })
-      .then(function(){ editing=null; toast('Saved'); renderPanel(); })
-      .catch(function(){ toast('Save error'); });
+      .then(function(){ editing=null; toast(t('t_saved')); renderList(); renderPanel(); })
+      .catch(function(){ toast(t('t_saveerr')); });
   }
 
   window.delLine=function(id){
-    if(pendingDel!==id){ // first tap: ask confirmation
-      pendingDel=id; renderPanel();
-      setTimeout(function(){ if(pendingDel===id){ pendingDel=null; renderPanel(); } }, 3500);
-      return;
-    }
+    if(pendingDel!==id){ pendingDel=id; renderPanel();
+      setTimeout(function(){ if(pendingDel===id){ pendingDel=null; renderPanel(); } }, 3500); return; }
     pendingDel=null;
     api('/rental/api/rental-delete', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({id:id}) })
       .then(function(res){ if(res&&res.ok){ return loadAll(); } throw new Error('del'); })
-      .then(function(){ toast('Rental deleted'); renderPanel(); })
-      .catch(function(){ toast('Delete error'); });
+      .then(function(){ toast(t('t_deleted')); renderList(); renderPanel(); })
+      .catch(function(){ toast(t('t_delerr')); });
   };
 })();
 </script>
