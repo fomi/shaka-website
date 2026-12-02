@@ -23,6 +23,7 @@
     --radius:14px; --gutter:16px;
   }
   *{box-sizing:border-box}
+  [hidden]{display:none!important}
   html,body{margin:0}
   body{background:var(--ground);color:var(--ink);
     font-family:"Atkinson Hyperlegible", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -124,6 +125,10 @@
   label.f{display:flex;flex-direction:column;gap:5px}
   .flab{font-size:13px;font-weight:700}
   .hint{font-size:12px;color:var(--muted);font-weight:400}
+  .extra-warn{border-color:var(--danger)}
+  .extra-warn::placeholder{color:var(--danger);font-weight:700;opacity:1}
+  .f-total{font-size:21px;font-weight:700;margin-top:6px;color:var(--ink)}
+  input[readonly]{background:var(--surface-2);color:var(--muted)}
   .extras{display:flex;flex-wrap:wrap;gap:8px}
   .extras label{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:600;
     border:2px solid var(--line);border-radius:999px;padding:7px 12px;cursor:pointer;background:var(--surface-2)}
@@ -165,22 +170,16 @@
     "Bodyboard / Skimboard rental":"bboard", "Skate rental":"skate" };
   var CARBON_PER_DAY = 10;
 
-  // prezzo per una fascia; per giorni fuori fascia interpola tra le fasce vicine
-  function fareFor(key, days){
-    var t=PRICES[key]; if(!t) return null;
-    if(t[days]!=null) return t[days];
+  // prezzo: fascia esatta se i giorni coincidono, altrimenti fascia minore piu vicina (floor)
+  // + flag exact=false per far comparire il campo dei giorni extra a mano.
+  var HARNESS_ITEMS = ["Kite rental","Kite lesson","Windsurf rental"]; // harness solo per questi
+  function priceInfo(item, days, surfType){
+    var key = item==='Surf rental' ? (surfType==='hard'?'surf_hard':'surf_soft') : ITEM_KEY[item];
+    var t = PRICES[key]; if(!t) return null; // Kite lesson / Other: a mano
+    var exact = t[days]!=null;
     var ds=Object.keys(t).map(Number).sort(function(a,b){return a-b;});
-    if(days<=ds[0]) return t[ds[0]];
-    for(var i=0;i<ds.length-1;i++){ if(days>ds[i] && days<ds[i+1]){ var lo=ds[i],hi=ds[i+1]; var m=(t[hi]-t[lo])/(hi-lo); return Math.round(t[lo]+(days-lo)*m); } }
-    var n=ds.length, a=ds[n-2], b=ds[n-1]; var mm=(t[b]-t[a])/(b-a); return Math.round(t[b]+(days-b)*mm);
-  }
-  function autoPrice(item, days, surfType, carbon){
-    var base=null;
-    if(item==='Surf rental') base=fareFor(surfType==='hard'?'surf_hard':'surf_soft', days);
-    else { var k=ITEM_KEY[item]; base = k?fareFor(k,days):null; }
-    if(base==null) return null; // Kite lesson / Other: a mano
-    if(carbon) base += CARBON_PER_DAY*days;
-    return base;
+    var tier=ds[0]; ds.forEach(function(d){ if(d<=days) tier=d; });
+    return { base:t[tier], exact:exact, tier:tier };
   }
 
   // ---- i18n ----
@@ -203,7 +202,9 @@
       edit:"Modifica / Saldo", mark_ret:"Segna restituito", del:"Elimina", del_ok:"Conferma elimina",
       f_item:"Materiale / servizio", f_surf:"Tavola surf", f_soft:"Soft", f_hard:"Hard",
       f_extras:"Extra", f_days:"Giorni (24h)", f_start:"Ritiro (data + ora)",
-      f_price:"Prezzo €", f_price_hint:"calcolato dal listino, modificabile", f_paid:"Pagato €",
+      f_price:"Prezzo €", f_price_hint:"fascia dal listino, modificabile", f_paid:"Pagato €",
+      f_extra:"Giorni extra €", f_extra_ph:"aggiungere il/i giorno/i aggiuntivo!", f_total:"Totale",
+      f_exprice:"Extra €", f_exprice_ph:"prezzo extra a mano!", f_boom:"Extra boom €",
       f_notes:"Note", f_notes_ph:"Misura tavola/vela, numero di serie, dettaglio se Altro",
       f_ret:"Materiale restituito", save:"Salva", cancel:"Annulla",
       t_updated:"Aggiornato", t_saved:"Salvato", t_saveerr:"Errore salvataggio",
@@ -229,7 +230,9 @@
       edit:"Edit / Balance", mark_ret:"Mark returned", del:"Delete", del_ok:"Confirm delete",
       f_item:"Gear / service", f_surf:"Surf board", f_soft:"Soft", f_hard:"Hard",
       f_extras:"Extras", f_days:"Days (24h)", f_start:"Start (date + time)",
-      f_price:"Price €", f_price_hint:"from price list, editable", f_paid:"Paid €",
+      f_price:"Price €", f_price_hint:"tier from price list, editable", f_paid:"Paid €",
+      f_extra:"Extra days €", f_extra_ph:"add the extra day(s)!", f_total:"Total",
+      f_exprice:"Extras €", f_exprice_ph:"extras price by hand!", f_boom:"Boom extra €",
       f_notes:"Notes", f_notes_ph:"Board/sail size, serial number, detail if Other",
       f_ret:"Gear returned", save:"Save", cancel:"Cancel",
       t_updated:"Updated", t_saved:"Saved", t_saveerr:"Save error",
@@ -440,12 +443,16 @@
       '<label class="f full" id="surfWrap"'+(preItem==='Surf rental'?'':' hidden')+'><span class="flab">'+t('f_surf')+'</span><select id="f_surf" onchange="onFormChange()">'+
         '<option value="soft">'+t('f_soft')+'</option><option value="hard">'+t('f_hard')+'</option></select></label>'+
       '<label class="f full"><span class="flab">'+t('f_extras')+'</span><div class="extras">'+
-        EXTRAS.map(function(x,i){return '<label><input type="checkbox" id="f_ex'+i+'" value="'+x+'"'+(exArr.indexOf(x)>=0?' checked':'')+' onchange="onFormChange()"> '+x+'</label>';}).join('')+'</div></label>'+
+        EXTRAS.map(function(x,i){return '<label id="exlab'+i+'"><input type="checkbox" id="f_ex'+i+'" value="'+x+'"'+(exArr.indexOf(x)>=0?' checked':'')+' onchange="onFormChange()"> '+x+'</label>';}).join('')+'</div></label>'+
       '<label class="f"><span class="flab">'+t('f_days')+'</span><select id="f_days" onchange="onFormChange()">'+
         Array.from({length:30},function(_,i){var v=i+1;return '<option'+(e&&e.days===v?' selected':'')+'>'+v+'</option>';}).join('')+'</select></label>'+
       '<label class="f"><span class="flab">'+t('f_start')+'</span><input type="datetime-local" id="f_start" value="'+(e?localFromIso(e.start_at):nowLocalInput())+'"></label>'+
-      '<label class="f"><span class="flab">'+t('f_price')+' <span class="hint">('+t('f_price_hint')+')</span></span><input type="number" id="f_price" inputmode="decimal" value="'+(e?e.price:'')+'" placeholder="0"></label>'+
+      '<label class="f"><span class="flab">'+t('f_price')+' <span class="hint">('+t('f_price_hint')+')</span></span><input type="number" id="f_price" inputmode="decimal" value="'+(e?e.price:'')+'" placeholder="0" oninput="updateTotal()"></label>'+
+      '<label class="f" id="extraWrap" hidden><span class="flab" style="color:var(--danger)">'+t('f_extra')+'</span><input type="number" id="f_extra" class="extra-warn" inputmode="decimal" placeholder="'+t('f_extra_ph')+'" oninput="updateTotal()"></label>'+
+      '<label class="f" id="exWrap" hidden><span class="flab" style="color:var(--danger)">'+t('f_exprice')+'</span><input type="number" id="f_exprice" class="extra-warn" inputmode="decimal" placeholder="'+t('f_exprice_ph')+'" oninput="updateTotal()"></label>'+
+      '<label class="f" id="boomWrap" hidden><span class="flab">'+t('f_boom')+'</span><input type="number" id="f_boom" readonly></label>'+
       '<label class="f"><span class="flab">'+t('f_paid')+'</span><input type="number" id="f_paid" inputmode="decimal" value="'+(e?e.paid:'')+'" placeholder="0"></label>'+
+      '<div class="f full f-total" id="f_total"></div>'+
       '<label class="f full"><span class="flab">'+t('f_notes')+'</span><textarea id="f_notes" placeholder="'+t('f_notes_ph')+'">'+(e&&e.notes?esc(e.notes):'')+'</textarea></label>'+
       (e?'<label class="f full rowck"><input type="checkbox" id="f_ret"'+(e.returned?' checked':'')+'> <span class="flab">'+t('f_ret')+'</span></label>':'')+
       '</div>'+
@@ -453,19 +460,46 @@
       '<button class="cancel" onclick="cancelForm()">'+t('cancel')+'</button></div>';
   }
 
-  // ricalcolo prezzo automatico (il campo resta modificabile)
+  function gid(id){ return document.getElementById(id); }
+  function shown(el){ return el && !el.hidden; }
+  // ricalcolo prezzo automatico (i campi prezzo/extra restano modificabili a mano)
   window.onFormChange=function(){
-    var item=document.getElementById('f_item').value;
-    var sw=document.getElementById('surfWrap'); if(sw) sw.hidden = (item!=='Surf rental');
-    var days=parseInt(document.getElementById('f_days').value,10)||1;
-    var surf=document.getElementById('f_surf')?document.getElementById('f_surf').value:'soft';
-    var carbon=false; EXTRAS.forEach(function(x,i){ if(x==='Carbon boom'){ var el=document.getElementById('f_ex'+i); if(el&&el.checked) carbon=true; } });
-    var auto=autoPrice(item,days,surf,carbon);
-    if(auto!=null){ var pe=document.getElementById('f_price'); if(pe) pe.value=auto; }
+    var item=gid('f_item').value;
+    var sw=gid('surfWrap'); if(sw) sw.hidden = (item!=='Surf rental');
+    var days=parseInt(gid('f_days').value,10)||1;
+    var surf=gid('f_surf')?gid('f_surf').value:'soft';
+    // visibilita extra condizionati: harness (kite/windsurf), carbon boom (solo windsurf)
+    var hl=gid('exlab2'); if(hl){ var showH=HARNESS_ITEMS.indexOf(item)>=0; hl.hidden=!showH; if(!showH){ var h=gid('f_ex2'); if(h) h.checked=false; } }
+    var cl=gid('exlab3'); if(cl){ var showC=(item==='Windsurf rental'); cl.hidden=!showC; if(!showC){ var cbx=gid('f_ex3'); if(cbx) cbx.checked=false; } }
+    // prezzo fascia
+    var info=priceInfo(item,days,surf);
+    var extraWrap=gid('extraWrap'), pe=gid('f_price'), ex=gid('f_extra');
+    if(info){
+      if(pe) pe.value=info.base;
+      if(info.exact){ if(extraWrap) extraWrap.hidden=true; if(ex) ex.value=''; }
+      else { if(extraWrap) extraWrap.hidden=false; }
+    } else { if(extraWrap) extraWrap.hidden=true; if(ex) ex.value=''; } // Kite lesson / Other: a mano
+    // extra manuali (wetsuit/helmet/harness selezionati e visibili)
+    var anyManual=false; [0,1,2].forEach(function(i){ var lab=gid('exlab'+i), cb=gid('f_ex'+i); if(cb&&cb.checked&&(!lab||!lab.hidden)) anyManual=true; });
+    var exWrap=gid('exWrap'); if(exWrap){ exWrap.hidden=!anyManual; if(!anyManual){ var exp=gid('f_exprice'); if(exp) exp.value=''; } }
+    // carbon boom automatico (readonly) solo per windsurf
+    var boomOn = gid('f_ex3') && gid('f_ex3').checked && item==='Windsurf rental';
+    var boomWrap=gid('boomWrap'), boomEl=gid('f_boom');
+    if(boomWrap){ boomWrap.hidden=!boomOn; if(boomEl) boomEl.value = boomOn ? (CARBON_PER_DAY*days) : ''; }
+    updateTotal();
+  };
+  // totale live = prezzo + giorni extra + extra a mano + boom auto
+  window.updateTotal=function(){
+    var tot=gid('f_total'); if(!tot) return;
+    var base=gid('f_price')?(parseFloat(gid('f_price').value)||0):0;
+    var g=shown(gid('extraWrap'))?(parseFloat(gid('f_extra').value)||0):0;
+    var ex=shown(gid('exWrap'))?(parseFloat(gid('f_exprice').value)||0):0;
+    var boom=shown(gid('boomWrap'))?(parseFloat(gid('f_boom').value)||0):0;
+    tot.textContent = t('f_total')+': '+eur(base+g+ex+boom);
   };
 
   window.startAdd=function(){ editing='new'; pendingDel=null; renderPanel(); bindSave(); onFormChange(); };
-  window.editLine=function(id){ editing=id; pendingDel=null; renderPanel(); bindSave(); };
+  window.editLine=function(id){ editing=id; pendingDel=null; renderPanel(); bindSave(); updateTotal(); };
   window.cancelForm=function(){ editing=null; renderPanel(); };
   function bindSave(){ var b=document.getElementById('f_save'); if(b) b.addEventListener('click', saveLine); }
 
@@ -476,14 +510,17 @@
   };
 
   function saveLine(){
-    var ex=[]; EXTRAS.forEach(function(x,i){ if(document.getElementById('f_ex'+i).checked) ex.push(x); });
+    var ex=[]; EXTRAS.forEach(function(x,i){ var lab=gid('exlab'+i), cb=gid('f_ex'+i); if(cb&&cb.checked&&(!lab||!lab.hidden)) ex.push(x); });
+    var addDays=shown(gid('extraWrap'))?(parseFloat(gid('f_extra').value)||0):0;
+    var addExtra=shown(gid('exWrap'))?(parseFloat(gid('f_exprice').value)||0):0;
+    var addBoom=shown(gid('boomWrap'))?(parseFloat(gid('f_boom').value)||0):0;
     var payload={
       client_id: selId,
       item: document.getElementById('f_item').value,
       extras: ex,
       start_at: isoFromLocal(document.getElementById('f_start').value),
       days: parseInt(document.getElementById('f_days').value,10)||1,
-      price: parseFloat(document.getElementById('f_price').value)||0,
+      price: (parseFloat(document.getElementById('f_price').value)||0)+addDays+addExtra+addBoom,
       paid: parseFloat(document.getElementById('f_paid').value)||0,
       notes: document.getElementById('f_notes').value.trim(),
       returned: document.getElementById('f_ret') ? document.getElementById('f_ret').checked : false
