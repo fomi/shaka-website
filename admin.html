@@ -85,17 +85,26 @@
   #rrows tr.s-done td{background:var(--st-done-s)} #rrows tr.s-pay td{background:var(--st-pay-s)}
   #rrows tr.s-ret td{background:var(--st-return-s)} #rrows tr.s-active td{background:var(--st-active-s)}
   #rrows tr.s-todo td{background:#dbeafe}
-  #rrows tr.s-done td:first-child{box-shadow:inset 4px 0 var(--st-done)}
-  #rrows tr.s-pay td:first-child{box-shadow:inset 4px 0 var(--st-pay)}
-  #rrows tr.s-ret td:first-child{box-shadow:inset 4px 0 var(--st-return)}
-  #rrows tr.s-active td:first-child{box-shadow:inset 4px 0 var(--st-active)}
+  /* cella cliente raggruppata: neutra, con barra accento = stato piu urgente del cliente */
+  #rrows td.cli,#rrows td.act{background:var(--surface)}
+  #rrows td.cli{vertical-align:top;border-left:4px solid transparent}
+  #rrows td.act{vertical-align:top}
+  #rrows td.cli.w-done{border-left-color:var(--st-done)}
+  #rrows td.cli.w-pay{border-left-color:var(--st-pay)}
+  #rrows td.cli.w-ret{border-left-color:var(--st-return)}
+  #rrows td.cli.w-active{border-left-color:var(--st-active)}
+  #rrows tr.s-todo td:first-child{box-shadow:inset 4px 0 #3b82f6}
   td a{color:var(--accent);text-decoration:none;font-weight:700}
   td a:hover{text-decoration:underline}
   .empty{padding:22px;text-align:center;color:var(--muted)}
   .foot{color:var(--muted);font-size:13px;margin-top:14px}
 
   /* calendar */
-  .cal{background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:16px}
+  .cal{background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:16px;max-width:430px}
+  .cal-row{display:flex;gap:16px;align-items:flex-start;margin-bottom:16px}
+  .cal-row .cal{flex:0 0 auto;margin-bottom:0}
+  .cal-row .stats{flex:1;margin-bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start}
+  .cal-row .stats .stat{margin:0}
   .cal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
   .cal-title{font-weight:700;font-size:19px}
   .cal-nav{display:flex;gap:8px}
@@ -189,12 +198,20 @@
   .rc2-ic{display:inline-flex;gap:10px;vertical-align:middle;margin-left:10px;font-size:14px}
   .rc2-ic a{display:inline-flex;align-items:center;color:var(--accent);line-height:0}
   .rc2-ic a.wa{color:#25d366}
+  .rc2-mat{padding:8px 0 8px 10px;border-left:3px solid transparent;margin-top:8px}
+  .rc2-mat.s-pay{border-color:var(--st-pay)} .rc2-mat.s-ret{border-color:var(--st-return)}
+  .rc2-mat.s-active{border-color:var(--st-active)} .rc2-mat.s-done{border-color:var(--st-done)}
+  .rc2-mat-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px}
+  .rc2-mat-sub{font-size:12.5px;color:var(--muted);margin-top:2px}
   .rc2-ic svg{width:1.25em;height:1.25em;display:block}
 
   @media(max-width:700px){
     .wrap{padding-inline:12px}
     .r-table{display:none}
     .r-cards{display:flex}
+    .cal-row{flex-direction:column;gap:0}
+    .cal-row .cal{max-width:none;align-self:stretch;margin-bottom:16px;order:2}
+    .cal-row .stats{order:1;margin-bottom:16px}
     .stat{flex:1;min-width:46%;padding:8px 11px}
     .stat .n{font-size:18px}
     .cal{padding:10px 10px}
@@ -231,10 +248,11 @@
     <div id="rentalSection">
       <div class="head-row"><h1 data-i18n="rentals_title">Noleggi shop</h1><a class="btn ghost" href="/rental" data-i18n="rentals_open">Apri /rental ›</a></div>
       <p class="sub" data-i18n="rentals_sub">Materiale fuori e pagamenti aperti.</p>
-      <div class="stats" id="rstats"></div>
-
-      <!-- calendar -->
-      <div class="cal" id="calendar"></div>
+      <!-- calendar + counters side by side on desktop -->
+      <div class="cal-row">
+        <div class="cal" id="calendar"></div>
+        <div class="stats" id="rstats"></div>
+      </div>
 
       <!-- category filters -->
       <div class="bar">
@@ -310,15 +328,15 @@
       th_client:"Cliente", th_gear:"Materiale", th_pickup:"Ritiro", th_return:"Restituzione",
       th_price:"Prezzo", th_paid:"Pagato", th_balance:"Saldo", th_actions:"Azioni",
       b_returned:"Restituito", b_overdue:"Scaduto", b_today:"Oggi", open_rental:"Apri in /rental ›", nothing:"Niente qui.",
-      cal_pick:"Ritiri", cal_ret:"Restituzioni", cal_over:"Scaduti", th_notes:"Note",
+      cal_pick:"Ritiri", cal_ret:"Restituzioni", cal_over:"Scaduti", th_notes:"Note", mat_one:"materiale", mat_many:"materiali", total_bal:"Saldo totale",
       day_label:"Giorno", day_clear:"Mostra tutti",
       months:["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"],
       wd:["Lun","Mar","Mer","Gio","Ven","Sab","Dom"],
       ck_title:"Check-in", ck_sub:"Registrazioni clienti. Tabella su desktop, schede su mobile.",
       ck_search:"Cerca nome, email o partecipante…", ck_allpoints:"Tutti i punti", ck_allacts:"Tutte le attività",
       ck_table:"Tabella", ck_cards:"Schede", ck_foot:"Mostra fino a 2000 record recenti.",
-      point_school:"Scuola", point_shop:"Negozio",
-      s_shown:"Shown", s_school:"Scuola", s_shop:"Negozio", s_optin:"Opt-in marketing",
+      point_school:"School", point_shop:"Shop",
+      s_shown:"Shown", s_school:"School", s_shop:"Shop", s_optin:"Opt-in marketing",
       th_date:"Data", th_name:"Nome", th_email:"Email", th_phone:"Telefono", th_point:"Punto",
       th_activity:"Attività", th_participants:"Partecipanti", th_mkt:"Mkt", th_lang:"Lingua",
       call:"Chiama", wa:"WhatsApp", yes:"Sì", no:"No", edit:"Modifica", del:"Elimina", no_ck:"Nessun check-in.",
@@ -337,7 +355,7 @@
       th_client:"Client", th_gear:"Gear", th_pickup:"Pickup", th_return:"Return",
       th_price:"Price", th_paid:"Paid", th_balance:"Balance", th_actions:"Actions",
       b_returned:"Returned", b_overdue:"Overdue", b_today:"Today", open_rental:"Open in /rental ›", nothing:"Nothing here.",
-      cal_pick:"Pickups", cal_ret:"Returns", cal_over:"Overdue", th_notes:"Notes",
+      cal_pick:"Pickups", cal_ret:"Returns", cal_over:"Overdue", th_notes:"Notes", mat_one:"item", mat_many:"items", total_bal:"Total balance",
       day_label:"Day", day_clear:"Show all",
       months:["January","February","March","April","May","June","July","August","September","October","November","December"],
       wd:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],
@@ -506,7 +524,7 @@
       if(!tc.length){ rows.innerHTML='<tr><td colspan="8"><div class="empty">'+t('nothing')+'</div></td></tr>'; cards.innerHTML='<div class="empty">'+t('nothing')+'</div>'; return; }
       rows.innerHTML=tc.map(function(c){
         return '<tr class="s-todo">'+
-          '<td>'+esc(c.first_name+' '+c.last_name)+'<br><span style="font-size:12px;color:var(--muted)">'+esc(c.phone||'')+'</span></td>'+
+          '<td>'+esc(c.first_name+' '+c.last_name)+callIcons(c.phone)+'<br><span style="font-size:12px;color:var(--muted)">'+esc(c.phone||'')+'</span></td>'+
           '<td>—</td><td>—</td>'+
           '<td><span class="st todo">'+t('b_tocomplete')+'</span></td>'+
           '<td class="num">—</td><td class="num">—</td><td class="num">—</td>'+
@@ -537,38 +555,66 @@
       var ov=rk<todayK, td=rk===todayK;
       return ov?'<span class="st pay">'+t('b_overdue')+'</span>':(td?'<span class="st ret">'+t('b_today')+'</span>':'<span class="st active">'+t('cat_active')+'</span>'); }
 
-    rows.innerHTML=list.map(function(r){
-      var rd=retDate(r), rk=dkey(rd), b=bal(r), ov=(!r.returned && rk<todayK), td=(!r.returned && rk===todayK);
-      var cls = r.returned?(b>0?'s-pay':'s-done'):(rk<todayK?'s-pay':(rk===todayK?'s-ret':'s-active'));
-      var retCell = r.returned ? '<span class="st done">'+t('b_returned')+'</span>'
-        : fmtDT(rd)+(ov?' <span class="st pay">'+t('b_overdue')+'</span>':(td?' <span class="st ret">'+t('b_today')+'</span>':''));
-      return '<tr class="'+cls+'">'+
-        '<td>'+esc(cliName(r.client_id))+'<br><span style="font-size:12px;color:var(--muted)">'+esc(cliPhone(r.client_id))+'</span></td>'+
-        '<td>'+esc(r.item)+(r.extras?'<br><span style="font-size:12px;color:var(--muted)">'+esc(r.extras)+'</span>':'')+'</td>'+
-        '<td>'+fmtDT(new Date(r.start_at))+'</td>'+
-        '<td>'+retCell+'</td>'+
-        '<td class="num">'+eur(r.price)+'</td>'+
-        '<td class="num">'+eur(r.paid)+'</td>'+
-        '<td class="num" style="'+(b>0?'color:var(--danger);font-weight:700':'')+'">'+eur(b)+'</td>'+
-        '<td><a class="chip" href="/rental?c='+r.client_id+'">'+t('open_rental')+'</a></td>'+
-      '</tr>';
+    function matCls(r){ var rk=dkey(retDate(r)), b=bal(r); return r.returned?(b>0?'s-pay':'s-done'):(rk<todayK?'s-pay':(rk===todayK?'s-ret':'s-active')); }
+    function worstW(items){ var tb=0,ov=false,rt=false,ac=false;
+      items.forEach(function(r){ tb+=bal(r); if(!r.returned){ var rk=dkey(retDate(r)); if(rk<todayK)ov=true; else if(rk===todayK)rt=true; else ac=true; } });
+      if(ov||tb>0) return 'w-pay'; if(rt) return 'w-ret'; if(ac) return 'w-active'; return 'w-done'; }
+    function worstBadge(items){ var w=worstW(items);
+      var anyOver=items.some(function(r){return !r.returned && dkey(retDate(r))<todayK;});
+      if(anyOver) return '<span class="st pay">'+t('b_overdue')+'</span>';
+      if(w==='w-pay') return '<span class="st pay">'+t('sub_pay')+'</span>';
+      if(w==='w-ret') return '<span class="st ret">'+t('b_today')+'</span>';
+      if(w==='w-active') return '<span class="st active">'+t('cat_active')+'</span>';
+      return '<span class="st done">'+t('b_returned')+'</span>'; }
+
+    // raggruppa la lista (gia filtrata) per cliente, preservando l'ordine
+    var groups=[], gmap={};
+    list.forEach(function(r){ var k=r.client_id; if(!gmap[k]){ gmap[k]={cid:k, items:[]}; groups.push(gmap[k]); } gmap[k].items.push(r); });
+
+    rows.innerHTML=groups.map(function(g){
+      var items=g.items, n=items.length, cid=g.cid, totBal=0, w=worstW(items);
+      items.forEach(function(r){ totBal+=bal(r); });
+      var cliCell='<td class="cli '+w+'" rowspan="'+n+'">'+esc(cliName(cid))+callIcons(cliPhone(cid))+
+        '<br><span style="font-size:12px;color:var(--muted)">'+esc(cliPhone(cid))+'</span>'+
+        (n>1?'<br><span style="font-size:12px;color:var(--muted);margin-top:4px;display:inline-block">'+t('total_bal')+': <b style="'+(totBal>0?'color:var(--danger)':'')+'">'+eur(totBal)+'</b></span>':'')+'</td>';
+      var actCell='<td class="act" rowspan="'+n+'"><a class="chip" href="/rental?c='+cid+'">'+t('open_rental')+'</a></td>';
+      return items.map(function(r,i){
+        var rd=retDate(r), rk=dkey(rd), b=bal(r), ov=(!r.returned && rk<todayK), td=(!r.returned && rk===todayK);
+        var retCell = r.returned ? '<span class="st done">'+t('b_returned')+'</span>'
+          : fmtDT(rd)+(ov?' <span class="st pay">'+t('b_overdue')+'</span>':(td?' <span class="st ret">'+t('b_today')+'</span>':''));
+        return '<tr class="'+matCls(r)+'">'+
+          (i===0?cliCell:'')+
+          '<td>'+esc(r.item)+(r.extras?'<br><span style="font-size:12px;color:var(--muted)">'+esc(r.extras)+'</span>':'')+(r.notes?'<br><span style="font-size:12px;color:var(--muted)">'+t('th_notes')+': '+esc(r.notes)+'</span>':'')+'</td>'+
+          '<td>'+fmtDT(new Date(r.start_at))+'</td>'+
+          '<td>'+retCell+'</td>'+
+          '<td class="num">'+eur(r.price)+'</td>'+
+          '<td class="num">'+eur(r.paid)+'</td>'+
+          '<td class="num" style="'+(b>0?'color:var(--danger);font-weight:700':'')+'">'+eur(b)+'</td>'+
+          (i===0?actCell:'')+
+        '</tr>';
+      }).join('');
     }).join('');
 
-    cards.innerHTML=list.map(function(r){
-      var rd=retDate(r), rk=dkey(rd), b=bal(r);
-      var cls = r.returned?(b>0?'s-pay':'s-done'):(rk<todayK?'s-pay':(rk===todayK?'s-ret':'s-active'));
-      return '<div class="rc2 '+cls+'">'+
-        '<div class="rc2-top" onclick="toggleCard(this)"><div><div class="rc2-nm">'+esc(cliName(r.client_id))+callIcons(cliPhone(r.client_id))+'</div>'+
-          (r.item?'<div class="rc2-ph"><span class="rc2-gear">'+esc(r.item)+'</span></div>':'')+'</div>'+
-          '<div class="rc2-right">'+badge(r,rk)+'<span class="chev">▾</span></div></div>'+
-        '<div class="rc2-body">'+
-          '<div class="rc2-row"><span class="k">'+t('th_phone')+'</span><span>'+esc(cliPhone(r.client_id)||'—')+'</span></div>'+
-          '<div class="rc2-row"><span class="k">'+t('th_gear')+'</span><span>'+esc(r.item)+(r.extras?' · '+esc(r.extras):'')+'</span></div>'+
-          '<div class="rc2-row"><span class="k">'+t('th_pickup')+'</span><span>'+fmtDT(new Date(r.start_at))+'</span></div>'+
-          '<div class="rc2-row"><span class="k">'+t('th_return')+'</span><span>'+(r.returned?t('b_returned'):fmtDT(rd))+'</span></div>'+
-          '<div class="rc2-row"><span class="k">'+t('th_balance')+'</span><span style="'+(b>0?'color:var(--danger);font-weight:700':'')+'">'+eur(b)+' · '+eur(r.paid)+'/'+eur(r.price)+'</span></div>'+
-          (r.notes?'<div class="rc2-row"><span class="k">'+t('th_notes')+'</span><span>'+esc(r.notes)+'</span></div>':'')+
-          '<a class="chip" href="/rental?c='+r.client_id+'">'+t('open_rental')+'</a>'+
+    cards.innerHTML=groups.map(function(g){
+      var items=g.items, cid=g.cid, n=items.length, totBal=0, totPaid=0, totPrice=0;
+      items.forEach(function(r){ totBal+=bal(r); totPaid+=(+r.paid||0); totPrice+=(+r.price||0); });
+      var wc=worstW(items).replace('w-','s-');
+      var matHtml=items.map(function(r){
+        var rd=retDate(r), rk=dkey(rd), b=bal(r);
+        return '<div class="rc2-mat '+matCls(r)+'">'+
+          '<div class="rc2-mat-top"><b>'+esc(r.item)+'</b>'+badge(r,rk)+'</div>'+
+          (r.extras?'<div class="rc2-mat-sub">'+esc(r.extras)+'</div>':'')+
+          '<div class="rc2-mat-sub">'+fmtDT(new Date(r.start_at))+' → '+(r.returned?t('b_returned'):fmtDT(rd))+'</div>'+
+          '<div class="rc2-mat-sub">'+t('th_balance')+': <b style="'+(b>0?'color:var(--danger)':'')+'">'+eur(b)+'</b> · '+eur(r.paid)+'/'+eur(r.price)+'</div>'+
+          (r.notes?'<div class="rc2-mat-sub">'+t('th_notes')+': '+esc(r.notes)+'</div>':'')+
+        '</div>';
+      }).join('');
+      return '<div class="rc2 '+wc+'">'+
+        '<div class="rc2-top" onclick="toggleCard(this)"><div><div class="rc2-nm">'+esc(cliName(cid))+callIcons(cliPhone(cid))+'</div>'+
+          '<div class="rc2-ph"><span class="rc2-gear">'+n+' '+(n>1?t('mat_many'):t('mat_one'))+'</span> · '+t('th_balance')+' <b style="'+(totBal>0?'color:var(--danger)':'')+'">'+eur(totBal)+'</b></div></div>'+
+          '<div class="rc2-right">'+worstBadge(items)+'<span class="chev">▾</span></div></div>'+
+        '<div class="rc2-body">'+matHtml+
+          '<a class="chip" href="/rental?c='+cid+'" style="margin-top:10px">'+t('open_rental')+'</a>'+
         '</div></div>';
     }).join('');
   }
@@ -602,7 +648,7 @@
       '<td style="white-space:normal;min-width:70px">'+esc(fmtDate(c.created_at))+'</td>'+
       '<td style="white-space:normal;min-width:90px">'+esc(c.first_name)+' '+esc(c.last_name)+'</td>'+
       '<td>'+email+'</td>'+
-      '<td>'+esc(c.phone||'')+' <span class="acts">'+phoneChips(c.phone)+'</span></td>'+
+      '<td>'+esc(c.phone||'')+callIcons(c.phone)+'</td>'+
       '<td>'+pointPill(c.point)+'</td>'+
       '<td>'+esc(c.activity)+'</td>'+
       '<td style="white-space:normal;min-width:130px">'+parts+'</td>'+
