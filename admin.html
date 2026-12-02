@@ -82,6 +82,13 @@
   th{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700}
   tr:last-child td{border-bottom:none}
   tr.over td{background:color-mix(in srgb,var(--danger) 8%,transparent)}
+  #rrows tr.s-done td{background:var(--st-done-s)} #rrows tr.s-pay td{background:var(--st-pay-s)}
+  #rrows tr.s-ret td{background:var(--st-return-s)} #rrows tr.s-active td{background:var(--st-active-s)}
+  #rrows tr.s-todo td{background:#dbeafe}
+  #rrows tr.s-done td:first-child{box-shadow:inset 4px 0 var(--st-done)}
+  #rrows tr.s-pay td:first-child{box-shadow:inset 4px 0 var(--st-pay)}
+  #rrows tr.s-ret td:first-child{box-shadow:inset 4px 0 var(--st-return)}
+  #rrows tr.s-active td:first-child{box-shadow:inset 4px 0 var(--st-active)}
   td a{color:var(--accent);text-decoration:none;font-weight:700}
   td a:hover{text-decoration:underline}
   .empty{padding:22px;text-align:center;color:var(--muted)}
@@ -498,7 +505,7 @@
     if(rcat==='todo' && !dayFilter){
       if(!tc.length){ rows.innerHTML='<tr><td colspan="8"><div class="empty">'+t('nothing')+'</div></td></tr>'; cards.innerHTML='<div class="empty">'+t('nothing')+'</div>'; return; }
       rows.innerHTML=tc.map(function(c){
-        return '<tr>'+
+        return '<tr class="s-todo">'+
           '<td>'+esc(c.first_name+' '+c.last_name)+'<br><span style="font-size:12px;color:var(--muted)">'+esc(c.phone||'')+'</span></td>'+
           '<td>—</td><td>—</td>'+
           '<td><span class="st todo">'+t('b_tocomplete')+'</span></td>'+
@@ -532,9 +539,10 @@
 
     rows.innerHTML=list.map(function(r){
       var rd=retDate(r), rk=dkey(rd), b=bal(r), ov=(!r.returned && rk<todayK), td=(!r.returned && rk===todayK);
+      var cls = r.returned?(b>0?'s-pay':'s-done'):(rk<todayK?'s-pay':(rk===todayK?'s-ret':'s-active'));
       var retCell = r.returned ? '<span class="st done">'+t('b_returned')+'</span>'
         : fmtDT(rd)+(ov?' <span class="st pay">'+t('b_overdue')+'</span>':(td?' <span class="st ret">'+t('b_today')+'</span>':''));
-      return '<tr'+(ov?' class="over"':'')+(isDone(r)?' style="opacity:.6"':'')+'>'+
+      return '<tr class="'+cls+'">'+
         '<td>'+esc(cliName(r.client_id))+'<br><span style="font-size:12px;color:var(--muted)">'+esc(cliPhone(r.client_id))+'</span></td>'+
         '<td>'+esc(r.item)+(r.extras?'<br><span style="font-size:12px;color:var(--muted)">'+esc(r.extras)+'</span>':'')+'</td>'+
         '<td>'+fmtDT(new Date(r.start_at))+'</td>'+
