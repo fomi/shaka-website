@@ -158,13 +158,13 @@ to a role:
 | info@shaka-fuerte.com (Matteo) | rental | rentals read and write, settings, check ins read only |
 | shaka.center@gmail.com | instructor | check ins read only |
 
-The permission logic is `can(role, action)` in `worker.js`. CSV export, check in edit
-and delete, backup and the health page are owner only.
+The permission logic is `can(role, action)` in `worker.js`. Check in edit and delete,
+backup, the health page and the manual reminder trigger are owner only.
 
 Admin API routes: `/admin/api/me`, `/admin/api/clients`, `/admin/api/rentals`,
 `/admin/api/client-update`, `/admin/api/client-delete`, `/admin/api/settings`,
 `/admin/api/backup-now`, `/admin/api/health`, `/admin/api/test-welcome`,
-`/admin/api/test-review`.
+`/admin/api/test-review`, `/admin/api/reminders-now`.
 
 Rental API routes: `/rental/api/me`, `/rental/api/clients`, `/rental/api/rentals`,
 `/rental/api/rental`, `/rental/api/rental-delete`.
@@ -174,6 +174,53 @@ Public routes: `/api/checkin`, `/api/settings`, `/unsubscribe`.
 Data model: `clients` holds the check ins (contact plus consents). `rentals` holds
 rental lines (one client, many lines): item, extras, start time, days, price, paid,
 notes, returned. Balance and return date are computed from start plus days times 24h.
+
+### Admin interface (`/admin`)
+
+Compact back office, distinct from the high visibility beach check in. Italian and
+English toggle (default Italian, choice stored in `localStorage` `shaka_admin_lang`,
+shared with `/rental`). Top bar with system status, settings, refresh and the language
+switch.
+
+- **Rental records are grouped by client**: one row (desktop) or card (mobile) per
+  client, with name, phone and contact icons shown once, the client's materials listed
+  underneath (each with its own dates, status and balance) and the client's total
+  balance. No more repeated rows for a client with several items.
+- **Status colours** on every row and card: red for overdue or unpaid (including a
+  returned item still to be paid), orange for returns due today, green for active, grey
+  for finished (returned and paid), blue for shop clients with no rental yet (to
+  complete).
+- **Counters** (by single item, not by client): new clients to complete, to pick up
+  today, returns today, to collect today, overdue.
+- **Month calendar** (compact box on desktop, counters beside it) with pickup (teal) and
+  return (orange) dots always shown as a record, overdue in red; click a day to filter.
+- **Check ins** shown as a sortable table on desktop and compact expandable cards on
+  mobile. Phone is a tap to call plus WhatsApp icon. Shop and School labels stay in
+  English in both languages.
+
+### Rental interface (`/rental`)
+
+The shop operations page, rewritten to match the admin style. Italian and English
+toggle (same shared setting). Desktop is a two column layout (client list left, client
+card right), mobile stacks. Same status colours and categories as the admin (All, To
+complete, Active with To pay and To return, Done). Client search is global: it finds any
+shop client by name, phone or email, ignoring the selected category.
+
+When adding a rental line:
+
+- The gear dropdown is **preselected** from the activity the client chose at check in
+  (the check in values match the rental item names exactly).
+- **Price is filled from the shop price list** (the tiers copied from `js/site-data.js`:
+  1, 4, 6, 9, 12 days). For a day count that is not a tier, it shows the nearest lower
+  tier and reveals a red "extra days" field to add the supplement by hand. Price is
+  always editable.
+- **Surf** shows a soft or hard board choice (only for surf); the price follows.
+- **Extras**: Wetsuit, Helmet and Harness, when selected, reveal a red manual "Extras"
+  field to price by hand. Harness is offered only for kite rental, kite lesson and
+  windsurf rental. **Carbon boom** is offered only for windsurf rental and adds a read
+  only "Boom extra" field computed automatically at 10 EUR per day.
+- A large live **Total** sums price, extra days, extras and boom. The saved `price` is
+  that total (the components are not stored separately).
 
 ---
 
@@ -206,9 +253,20 @@ Through Brevo, from `hello@shaka-fuerte.com`, reply to `info@shaka-fuerte.com`.
 - **Review request**: 48 hours after check in, only to marketing opt ins not yet
   emailed, only between 09:00 and 20:00 Canary time, with a point specific Google review
   link and an unsubscribe link. Batches of up to 40 per cron run (`sendReviewBatch`).
+- **Staff shop reminder** (`runReminders`): one email to `info@shaka-fuerte.com` every
+  night at 00:00 Canary time, so it is in the inbox first thing. It lists the **returns
+  due today** and the **pickups due tomorrow** (each with client, phone, material and
+  balance, unpaid balances in red) plus the **next 5 future bookings**. Subject
+  `SHOP: ritiri X, resi Y`, with a hidden preheader summary. If there is nothing today or
+  tomorrow, no email is sent. Owner can trigger it on demand from `/admin/health` or
+  `/admin/api/reminders-now`.
 
-The cron drives the review batch every 2 hours and also triggers the weekly backup and
-the daily health check (sections 8 and 9).
+Cron triggers (`wrangler.jsonc`): `0 */2 * * *` every 2 hours drives the review batch,
+the weekly backup (Monday 06:00 UTC) and the daily health check (04:00 UTC). A second
+trigger `0 23 * * *` is there only for the staff reminder. The reminder must land at
+00:00 Canary time all year: in winter that is 00:00 UTC (covered by the 2 hour cron), in
+summer it is 23:00 UTC (covered by the dedicated trigger). The Worker only sends when the
+local Canary hour is 00, so it fires exactly once per day in either season.
 
 ---
 
@@ -343,6 +401,8 @@ the run stays light).
 - **Change hours, closed days, holidays or promo**: `/admin/settings`, edit, save. Live
   in seconds, no deploy. Update Google Business by hand.
 - **Backup now**: `/admin/health`, "Backup now".
+- **Send the staff reminder now**: `/admin/health`, "Invia promemoria ora" (or open
+  `/admin/api/reminders-now`). Sends the real email to info@ with today's data.
 - **Send a test email**: `/admin/health`, pick address, language, point, send.
 - **Check system status**: `/admin/health`, or `/admin/api/health` for raw JSON.
 - **After any deploy**: open `/admin/health`, confirm green. Hard refresh if a change
@@ -370,3 +430,11 @@ the run stays light).
   data, why, where, how long).
 - **Old mail import**: mail from the previous SiteGround host was still to be imported and
   SiteGround closed only after. Verify this was completed.
+- **Rental price list duplicated**: the shop price tiers live both in `js/site-data.js`
+  (the public site) and copied inside `rental.html` for the auto price. If you change the
+  prices on the site, update `rental.html` too, or later wire the rental page to
+  `/api/settings` so there is a single source. To do.
+- **Rental enhancements considered, not built**: security deposit field (held or
+  returned), payment method (cash or card) for end of day cash reconciliation, a warning
+  when Paid exceeds Price, and gear availability or inventory (how many units of an item
+  are out on a given day, to avoid double booking). Backlog.
