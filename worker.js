@@ -668,6 +668,143 @@ async function handleBackupNow(request, env) {
   return json(r, r.ok ? 200 : 500);
 }
 
+// ===== Promemoria shop (staff) ==============================================
+const REMIND_TO = 'info@shaka-fuerte.com';
+
+function canaryKey(d) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Atlantic/Canary', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+}
+function canaryDay(d) {
+  return new Intl.DateTimeFormat('it-IT', { timeZone: 'Atlantic/Canary', weekday: 'short', day: '2-digit', month: '2-digit' }).format(d).replace(/\./g, '');
+}
+function canaryTime(d) {
+  return new Intl.DateTimeFormat('it-IT', { timeZone: 'Atlantic/Canary', hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
+}
+function remEur(n) {
+  const v = Math.round((Number(n) || 0) * 100) / 100;
+  return '€' + String(v).replace(/\.00$/, '');
+}
+function remEsc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; });
+}
+function remTelWa(phone) {
+  if (!phone) return '';
+  const p = String(phone).replace(/[^0-9]/g, '');
+  return '<a href="tel:' + remEsc(phone) + '" style="color:#0a6a72;text-decoration:none;font-weight:bold">Chiama</a>'
+    + ' <span style="color:#c7d0d8">·</span> '
+    + '<a href="https://wa.me/' + p + '" style="color:#25a35a;text-decoration:none;font-weight:bold">WhatsApp</a>'
+    + ' <span style="color:#5a6b7a">· ' + remEsc(phone) + '</span>';
+}
+function remCard(accent, name, phone, lines) {
+  const body = lines.filter(Boolean).map(function (l) { return '<div style="font-size:14px;line-height:1.5;color:#0d141c">' + l + '</div>'; }).join('');
+  return '<div style="border-left:4px solid ' + accent + ';background:#f6f8fa;border-radius:8px;padding:12px 14px;margin:10px 0">'
+    + '<div style="font-size:16px;font-weight:bold;color:#0d141c;margin-bottom:2px">' + remEsc(name) + '</div>'
+    + '<div style="font-size:13px;margin-bottom:6px">' + remTelWa(phone) + '</div>'
+    + body + '</div>';
+}
+
+// Costruisce e invia la mail promemoria allo staff (info@). Restituzioni di oggi
+// + ritiri di domani + prossime 5 prenotazioni. force=true invia anche se vuoto (test).
+async function runReminders(env, force) {
+  if (!env.BREVO_API_KEY) return { skipped: true, reason: 'no_key' };
+  const TEAL = '#0a6a72', ORANGE = '#c2410c', RED = '#b91c1c', MUT = '#5a6b7a';
+  const now = new Date();
+  const todayK = canaryKey(now);
+  const tomorrow = new Date(now.getTime() + 86400000);
+  const tomorrowK = canaryKey(tomorrow);
+
+  const rows = (await env.DB.prepare(
+    `SELECT r.id, r.client_id, r.item, r.extras, r.start_at, r.days, r.price, r.paid, r.notes, r.returned,
+            c.first_name, c.last_name, c.phone
+       FROM rentals r LEFT JOIN clients c ON c.id = r.client_id`
+  ).all()).results || [];
+
+  const pick = [], ret = [], future = [];
+  for (const r of rows) {
+    const start = new Date(r.start_at);
+    const startK = canaryKey(start);
+    const retD = new Date(start.getTime() + (Number(r.days) || 0) * 86400000);
+    const retK = canaryKey(retD);
+    const name = ((r.first_name || '') + ' ' + (r.last_name || '')).trim() || '—';
+    const bal = (Number(r.price) || 0) - (Number(r.paid) || 0);
+    const rec = { r: r, name: name, start: start, retD: retD, bal: bal };
+    if (!r.returned && retK === todayK) ret.push(rec);
+    if (startK === tomorrowK) pick.push(rec);
+    else if (!r.returned && startK > tomorrowK) future.push(rec);
+  }
+
+  if (!force && pick.length === 0 && ret.length === 0) return { skipped: true, empty: true };
+
+  pick.sort(function (a, b) { return a.start - b.start; });
+  ret.sort(function (a, b) { return a.start - b.start; });
+  future.sort(function (a, b) { return a.start - b.start; });
+
+  const pickHtml = pick.map(function (x) {
+    const r = x.r;
+    return remCard(TEAL, x.name, r.phone, [
+      '<b>' + remEsc(r.item || '—') + (r.extras ? ' · ' + remEsc(r.extras) : '') + '</b>',
+      'Ritiro: <b>' + canaryDay(x.start) + ' ' + canaryTime(x.start) + '</b> · ' + (r.days || 0) + ' giorni (reso ' + canaryDay(x.retD) + ')',
+      'Importo: ' + remEur(r.price) + (r.paid ? ' · acconto ' + remEur(r.paid) : '') + (x.bal > 0 ? ' · <span style="color:' + RED + ';font-weight:bold">saldo ' + remEur(x.bal) + '</span>' : ' · <span style="color:' + MUT + '">saldato</span>'),
+      r.notes ? '<span style="color:' + MUT + '">Note: ' + remEsc(r.notes) + '</span>' : ''
+    ]);
+  }).join('');
+
+  const retHtml = ret.map(function (x) {
+    const r = x.r;
+    return remCard(x.bal > 0 ? RED : ORANGE, x.name, r.phone, [
+      '<b>' + remEsc(r.item || '—') + (r.extras ? ' · ' + remEsc(r.extras) : '') + '</b>',
+      'Preso il ' + canaryDay(x.start) + ' · ' + (r.days || 0) + ' giorni',
+      x.bal > 0
+        ? '<span style="color:' + RED + ';font-weight:bold">DA PAGARE: saldo ' + remEur(x.bal) + '</span>' + (r.paid ? ' (acconto ' + remEur(r.paid) + ' su ' + remEur(r.price) + ')' : ' (su ' + remEur(r.price) + ')')
+        : 'Saldato ' + remEur(r.price),
+      r.notes ? '<span style="color:' + MUT + '">Note: ' + remEsc(r.notes) + '</span>' : ''
+    ]);
+  }).join('');
+
+  const futHtml = future.slice(0, 5).map(function (x) {
+    return '<div style="font-size:14px;padding:7px 0;border-bottom:1px solid #e6ebf0">'
+      + '<b style="color:' + TEAL + '">' + canaryDay(x.start) + '</b> · ' + remEsc(x.name)
+      + ' <span style="color:' + MUT + '">— ' + remEsc(x.r.item || '') + (x.r.extras ? ' · ' + remEsc(x.r.extras) : '') + '</span></div>';
+  }).join('');
+
+  const nPay = ret.filter(function (x) { return x.bal > 0; }).length;
+  const snippet = (pick.length ? pick.length + ' ritiri domani' : 'Nessun ritiro domani')
+    + ', ' + (ret.length ? ret.length + ' resi oggi' : 'nessun reso oggi')
+    + (nPay ? ' (' + nPay + ' da incassare)' : '');
+
+  const sec = function (title, sub, inner, empty) {
+    return '<div style="margin:22px 0 4px"><span style="font-size:18px;font-weight:bold;color:#0d141c">' + title + '</span>'
+      + ' <span style="font-size:14px;color:' + MUT + '">' + sub + '</span></div>'
+      + (inner || '<div style="font-size:14px;color:' + MUT + ';padding:4px 0">' + empty + '</div>');
+  };
+
+  const body =
+    '<div style="display:none;max-height:0;overflow:hidden;opacity:0">' + remEsc(snippet) + '</div>'
+    + '<div style="font-size:15px;color:' + MUT + ';margin-bottom:4px">Promemoria shop · ' + canaryDay(now) + '/' + todayK.slice(0, 4) + '</div>'
+    + sec('Ritiri di domani', '· ' + canaryDay(tomorrow), pickHtml, 'Nessun ritiro previsto.')
+    + sec('Resi di oggi', '· ' + canaryDay(now), retHtml, 'Nessun reso previsto.')
+    + (futHtml ? '<div style="margin:26px 0 4px;border-top:2px solid #e6ebf0;padding-top:16px"><span style="font-size:16px;font-weight:bold;color:#0d141c">Prossime prenotazioni</span> <span style="font-size:14px;color:' + MUT + '">(' + Math.min(future.length, 5) + ')</span></div>' + futHtml : '');
+
+  const html = '<!doctype html><html><body style="margin:0;background:#dbe3ea;font-family:Arial,Helvetica,sans-serif;color:#0d141c">'
+    + '<div style="max-width:560px;margin:0 auto;padding:22px 14px">'
+    + '<div style="text-align:center;margin-bottom:16px"><img src="' + EMAIL.logo + '" alt="Shaka Fuerte" width="120" style="width:120px;max-width:120px;height:auto"></div>'
+    + '<div style="background:#ffffff;border-radius:16px;padding:24px 22px">' + body + '</div>'
+    + '<div style="text-align:center;color:#465767;font-size:12px;margin-top:16px;line-height:1.7">Shaka Fuerte SL · Costa Calma, Fuerteventura</div>'
+    + '</div></body></html>';
+
+  const subject = 'SHOP: ritiri ' + pick.length + ', resi ' + ret.length;
+  const res = await sendBrevo(env, REMIND_TO, 'Shaka Shop', subject, html);
+  return { ok: res.ok !== false, status: res.status, pick: pick.length, ret: ret.length, future: Math.min(future.length, 5), to: REMIND_TO };
+}
+
+// Avvio manuale (solo owner) per test immediato: GET /admin/api/reminders-now
+async function handleRemindersNow(request, env) {
+  const u = getUser(request);
+  if (u.role !== 'owner') return json({ error: 'forbidden' }, 403);
+  const r = await runReminders(env, true);
+  return json(r, r.ok === false ? 500 : 200);
+}
+
 // ===== Health check / monitoraggio ==========================================
 const HEALTH = {
   whatsapp: 'wa.me/34679561225',
@@ -876,6 +1013,10 @@ export default {
         if (m !== 'GET') return json({ error: 'method_not_allowed' }, 405);
         return await handleHealth(request, env);
       }
+      if (p === '/admin/api/reminders-now') {
+        if (m !== 'GET') return json({ error: 'method_not_allowed' }, 405);
+        return await handleRemindersNow(request, env);
+      }
       if (p === '/admin/api/test-welcome') {
         if (m !== 'GET') return json({ error: 'method_not_allowed' }, 405);
         return await handleTestEmail(request, env, 'welcome');
@@ -920,5 +1061,14 @@ export default {
     if (t.getUTCDay() === 1 && t.getUTCHours() === 6) ctx.waitUntil(runBackup(env));
     // Controllo salute giornaliero alle 04:00 UTC (fuori dalla finestra invio recensioni, poche subrequest).
     if (t.getUTCHours() === 4) ctx.waitUntil(runHealthDaily(env));
+    // Promemoria shop allo staff, sempre a mezzanotte (00:00) locale Canarie tutto l'anno,
+    // cosi' e' gia' in casella la mattina presto.
+    // Il cron copre lo slot 00:00 UTC (ogni 2h, ora solare = 00:00 Canarie) e 23:00 UTC
+    // (trigger dedicato in wrangler, ora legale = 00:00 Canarie). La guardia sull'ora locale
+    // garantisce un solo invio al giorno.
+    let canaryHour;
+    try { canaryHour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Atlantic/Canary', hour: '2-digit', hour12: false }).format(t)); }
+    catch (e) { canaryHour = t.getUTCHours(); }
+    if (canaryHour === 0) ctx.waitUntil(runReminders(env));
   }
 };

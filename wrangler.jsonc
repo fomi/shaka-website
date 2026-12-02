@@ -22,9 +22,12 @@
     }
   ],
 
-  // Cron Trigger: runs the delayed Google-review email batch every 2 hours.
-  // The Worker itself only sends within 09:00-20:00 Canary time.
+  // Cron Triggers:
+  // - "0 *\/2 * * *": every 2h, drives review batch, weekly backup (Mon 06:00 UTC),
+  //   daily health check (04:00 UTC) and the staff reminder in winter (00:00 UTC = 00:00 Canary).
+  // - "0 23 * * *": adds the 23:00 UTC slot so the staff reminder also fires in summer
+  //   (23:00 UTC = 00:00 Canary). The Worker guards on local Canary hour so it sends once/day.
   "triggers": {
-    "crons": ["0 */2 * * *"]
+    "crons": ["0 */2 * * *", "0 23 * * *"]
   }
 }

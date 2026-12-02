@@ -108,6 +108,16 @@
       <div class="msg" id="backupMsg"></div>
     </div>
 
+    <!-- PROMEMORIA SHOP -->
+    <div class="card">
+      <h2>Promemoria shop</h2>
+      <p class="note">Invia subito la mail promemoria a info@shaka-fuerte.com con i resi di oggi, i ritiri di domani e le prossime prenotazioni. L'invio automatico resta ogni notte (00:00).</p>
+      <div class="actions">
+        <button class="btn" id="btnRemind" type="button">Invia promemoria ora</button>
+      </div>
+      <div class="msg" id="remindMsg"></div>
+    </div>
+
     <!-- FORM DEL SITO -->
     <div class="card" style="margin-bottom:22px">
       <h2>Form del sito</h2>
@@ -169,6 +179,19 @@
     .then(function(){ b.disabled=false; b.textContent=old; });
   }
   $('btnBackup').addEventListener('click', doBackup);
+
+  function doRemind(){
+    if(!confirm('Inviare ora la mail promemoria a info@shaka-fuerte.com?')) return;
+    var b=$('btnRemind'); var old=b.textContent; b.disabled=true; b.textContent='Invio…';
+    fetch('/admin/api/reminders-now').then(function(r){ return r.json(); }).then(function(res){
+      var m=$('remindMsg');
+      if(res&&res.ok){ m.className='msg ok'; m.textContent='Promemoria inviato a '+res.to+'. Ritiri domani '+res.pick+', resi oggi '+res.ret+'.'; }
+      else if(res&&res.skipped){ m.className='msg ok'; m.textContent='Nessun movimento oggi/domani: nessuna mail inviata.'; }
+      else { m.className='msg bad'; m.textContent='Invio non riuscito'+(res&&res.status?(' (HTTP '+res.status+')'):'')+'. Riprova.'; }
+    }).catch(function(){ $('remindMsg').className='msg bad'; $('remindMsg').textContent='Invio non riuscito. Riprova tra poco.'; })
+    .then(function(){ b.disabled=false; b.textContent=old; });
+  }
+  $('btnRemind').addEventListener('click', doRemind);
 
   // init: solo owner
   function blocked(msg){ $('gateMsg').textContent=msg; $('gate').hidden=false; }
