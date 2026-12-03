@@ -50,6 +50,17 @@
   .login{max-width:440px;margin:60px auto;background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:26px;text-align:center}
   [hidden]{display:none!important}
   .muted{color:var(--muted)}
+  /* box collassabili */
+  .card.coll{padding:0;overflow:hidden}
+  .card-head{display:flex;align-items:center;gap:10px;width:100%;background:none;border:none;font:inherit;cursor:pointer;padding:16px 18px;text-align:left}
+  .card-head .ctitle{font-size:19px;font-weight:700;color:var(--ink);flex:1}
+  .card-head .hdot{width:13px;height:13px;border-radius:50%;flex:0 0 auto;background:var(--line)}
+  .card-head .hdot.ok{background:var(--ok)} .card-head .hdot.bad{background:var(--bad)}
+  .card-head .chev{color:var(--muted);font-size:14px;flex:0 0 auto}
+  .card-body{display:none;padding:0 18px 18px}
+  .card.open .card-body{display:block}
+  .card.open .card-head .chev{transform:scaleY(-1)}
+  .btn.danger{background:var(--bad)} .btn.danger:hover{filter:brightness(1.1)}
 </style>
 </head>
 <body>
@@ -70,61 +81,78 @@
     </div>
 
     <!-- STATO -->
-    <div class="card">
-      <div class="head-row" style="margin-bottom:12px">
-        <h2 style="margin:0">Controllo salute</h2>
-        <button class="btn ghost" id="recheck" type="button">Ricontrolla</button>
+    <div class="card coll">
+      <button class="card-head" type="button" onclick="this.parentNode.classList.toggle('open')"><span class="ctitle">Controllo salute</span><span class="hdot" id="headDot"></span><span class="chev">▾</span></button>
+      <div class="card-body">
+        <div class="actions" style="margin-top:0;margin-bottom:12px"><button class="btn ghost" id="recheck" type="button">Ricontrolla</button></div>
+        <div id="statusBox"><p class="note">Controllo in corso…</p></div>
       </div>
-      <div id="statusBox"><p class="note">Controllo in corso…</p></div>
     </div>
 
     <!-- EMAIL DI PROVA -->
-    <div class="card">
-      <h2>Email di prova</h2>
-      <p class="note">Invia una email reale di benvenuto o recensione all'indirizzo scelto, per verificare invio e resa grafica.</p>
-      <div class="row">
-        <div class="field grow"><label for="to">Invia a</label><input type="text" id="to" value="info@shaka-fuerte.com"></div>
-        <div class="field"><label for="lang">Lingua</label>
-          <select id="lang"><option value="it">Italiano</option><option value="en">English</option><option value="es">Español</option><option value="de">Deutsch</option></select>
+    <div class="card coll">
+      <button class="card-head" type="button" onclick="this.parentNode.classList.toggle('open')"><span class="ctitle">Email di prova</span><span class="chev">▾</span></button>
+      <div class="card-body">
+        <p class="note">Invia una email reale di benvenuto o recensione all'indirizzo scelto, per verificare invio e resa grafica.</p>
+        <div class="row">
+          <div class="field grow"><label for="to">Invia a</label><input type="text" id="to" value="info@shaka-fuerte.com"></div>
+          <div class="field"><label for="lang">Lingua</label>
+            <select id="lang"><option value="it">Italiano</option><option value="en">English</option><option value="es">Español</option><option value="de">Deutsch</option></select>
+          </div>
+          <div class="field"><label for="point">Punto (recensione)</label>
+            <select id="point"><option value="school">Scuola</option><option value="shop">Negozio</option></select>
+          </div>
         </div>
-        <div class="field"><label for="point">Punto (recensione)</label>
-          <select id="point"><option value="school">Scuola</option><option value="shop">Negozio</option></select>
+        <div class="actions">
+          <button class="btn" id="btnWelcome" type="button">Invia benvenuto di prova</button>
+          <button class="btn" id="btnReview" type="button">Invia recensione di prova</button>
         </div>
+        <div class="msg" id="mailMsg"></div>
       </div>
-      <div class="actions">
-        <button class="btn" id="btnWelcome" type="button">Invia benvenuto di prova</button>
-        <button class="btn" id="btnReview" type="button">Invia recensione di prova</button>
-      </div>
-      <div class="msg" id="mailMsg"></div>
     </div>
 
     <!-- BACKUP -->
-    <div class="card">
-      <h2>Backup del database</h2>
-      <p class="note">Invia subito una copia completa di clienti e noleggi a info@shaka-fuerte.com. Il backup automatico resta ogni lunedì.</p>
-      <div class="actions">
-        <button class="btn" id="btnBackup" type="button">Backup ora</button>
+    <div class="card coll">
+      <button class="card-head" type="button" onclick="this.parentNode.classList.toggle('open')"><span class="ctitle">Backup del database</span><span class="chev">▾</span></button>
+      <div class="card-body">
+        <p class="note">Invia subito una copia completa di clienti e noleggi a info@shaka-fuerte.com. Il backup automatico resta ogni lunedì.</p>
+        <div class="actions"><button class="btn" id="btnBackup" type="button">Backup ora</button></div>
+        <div class="msg" id="backupMsg"></div>
       </div>
-      <div class="msg" id="backupMsg"></div>
     </div>
 
     <!-- PROMEMORIA SHOP -->
-    <div class="card">
-      <h2>Promemoria shop</h2>
-      <p class="note">Invia subito la mail promemoria a info@shaka-fuerte.com con i resi di oggi, i ritiri di domani e le prossime prenotazioni. L'invio automatico resta ogni notte (00:00).</p>
-      <div class="actions">
-        <button class="btn" id="btnRemind" type="button">Invia promemoria ora</button>
+    <div class="card coll">
+      <button class="card-head" type="button" onclick="this.parentNode.classList.toggle('open')"><span class="ctitle">Promemoria shop</span><span class="chev">▾</span></button>
+      <div class="card-body">
+        <p class="note">Invia subito la mail promemoria a info@shaka-fuerte.com con i resi di oggi, i ritiri di domani e le prossime prenotazioni. L'invio automatico resta ogni notte (00:00).</p>
+        <div class="actions"><button class="btn" id="btnRemind" type="button">Invia promemoria ora</button></div>
+        <div class="msg" id="remindMsg"></div>
       </div>
-      <div class="msg" id="remindMsg"></div>
     </div>
 
     <!-- FORM DEL SITO -->
-    <div class="card" style="margin-bottom:22px">
-      <h2>Form del sito</h2>
-      <p class="note">Il test completo del form passa da Turnstile, quindi si prova a mano: apri una pagina di check in, compila e invia, poi controlla che la riga arrivi nell'admin.</p>
-      <div class="actions">
-        <a class="btn ghost" href="/checkin-school" target="_blank">Apri check in scuola</a>
-        <a class="btn ghost" href="/checkin-shop" target="_blank">Apri check in negozio</a>
+    <div class="card coll">
+      <button class="card-head" type="button" onclick="this.parentNode.classList.toggle('open')"><span class="ctitle">Form del sito</span><span class="chev">▾</span></button>
+      <div class="card-body">
+        <p class="note">Il test completo del form passa da Turnstile, quindi si prova a mano: apri una pagina di check in, compila e invia, poi controlla che la riga arrivi nell'admin.</p>
+        <div class="actions">
+          <a class="btn ghost" href="/checkin-school" target="_blank">Apri check in scuola</a>
+          <a class="btn ghost" href="/checkin-shop" target="_blank">Apri check in negozio</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- DATI DI PROVA -->
+    <div class="card coll" style="margin-bottom:22px">
+      <button class="card-head" type="button" onclick="this.parentNode.classList.toggle('open')"><span class="ctitle">Dati di prova</span><span class="chev">▾</span></button>
+      <div class="card-body">
+        <p class="note">Crea 5 clienti finti (1 scuola, 4 shop) con nomi "Prova 1 … 5" ed email <span class="muted">@example.com</span>, dati casuali ma validi. Non invia nessuna mail. Le creazioni ed eliminazioni compaiono nel log modifiche, così puoi anche verificarne il funzionamento. Usa "Elimina" per ripulire dopo i test.</p>
+        <div class="actions">
+          <button class="btn" id="btnSeed" type="button">Crea 5 clienti di prova</button>
+          <button class="btn danger" id="btnSeedClear" type="button">Elimina clienti di prova</button>
+        </div>
+        <div class="msg" id="seedMsg"></div>
       </div>
     </div>
   </div>
@@ -137,6 +165,7 @@
 
   function renderStatus(r){
     var box=$('statusBox');
+    var hd=$('headDot'); if(hd){ hd.className='hdot'+(r? (r.ok?' ok':' bad') : ' bad'); }
     if(!r){ box.innerHTML='<p class="msg bad">Controllo non riuscito. Ricarica.</p>'; return; }
     var bad=(r.checks||[]).filter(function(c){return !c.ok;}).length;
     var when=''; try{ when=new Date(r.generated_at).toLocaleString('it-IT'); }catch(e){}
@@ -192,6 +221,29 @@
     .then(function(){ b.disabled=false; b.textContent=old; });
   }
   $('btnRemind').addEventListener('click', doRemind);
+
+  function doSeed(){
+    if(!confirm('Creare 5 clienti di prova (1 scuola, 4 shop)? Nessuna mail verrà inviata.')) return;
+    var b=$('btnSeed'); var old=b.textContent; b.disabled=true; b.textContent='Creo…';
+    fetch('/admin/api/seed-test',{method:'POST'}).then(function(r){ return r.json(); }).then(function(res){
+      var m=$('seedMsg');
+      if(res&&res.ok){ m.className='msg ok'; m.textContent=res.created+' clienti di prova creati (Prova 1…'+res.created+'). Li trovi nell\'admin e nel log.'; }
+      else { m.className='msg bad'; m.textContent='Creazione non riuscita. Riprova.'; }
+    }).catch(function(){ $('seedMsg').className='msg bad'; $('seedMsg').textContent='Creazione non riuscita. Riprova.'; })
+    .then(function(){ b.disabled=false; b.textContent=old; });
+  }
+  function doSeedClear(){
+    if(!confirm('Eliminare tutti i clienti di prova (email @example.com) e i loro noleggi?')) return;
+    var b=$('btnSeedClear'); var old=b.textContent; b.disabled=true; b.textContent='Elimino…';
+    fetch('/admin/api/seed-clear',{method:'POST'}).then(function(r){ return r.json(); }).then(function(res){
+      var m=$('seedMsg');
+      if(res&&res.ok){ m.className='msg ok'; m.textContent=res.removed+' clienti di prova eliminati.'; }
+      else { m.className='msg bad'; m.textContent='Eliminazione non riuscita. Riprova.'; }
+    }).catch(function(){ $('seedMsg').className='msg bad'; $('seedMsg').textContent='Eliminazione non riuscita. Riprova.'; })
+    .then(function(){ b.disabled=false; b.textContent=old; });
+  }
+  $('btnSeed').addEventListener('click', doSeed);
+  $('btnSeedClear').addEventListener('click', doSeedClear);
 
   // init: solo owner
   function blocked(msg){ $('gateMsg').textContent=msg; $('gate').hidden=false; }

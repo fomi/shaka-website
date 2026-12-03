@@ -511,6 +511,60 @@ async function cleanupLog(env) {
   } catch (e) {}
 }
 
+// ---- Dati di prova (solo owner) --------------------------------------------
+// Crea 5 clienti finti (1 scuola, 4 shop) con regole valide, SENZA inviare mail.
+// I "Prova" hanno email @example.com (dominio riservato ai test) per riconoscerli.
+const SEED_SCHOOL = ['Windsurf lesson', 'Wingfoil lesson'];
+const SEED_SHOP = ['Windsurf rental', 'Wingfoil rental', 'SUP / Kayak rental', 'Kite rental', 'Kite lesson', 'Surf rental', 'Bodyboard / Skimboard rental', 'Skate rental'];
+async function handleSeedTest(request, env) {
+  const u = getUser(request);
+  if (u.role !== 'owner') return json({ error: 'forbidden' }, 403);
+  const LANGS = ['it', 'en', 'es', 'de'];
+  const pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
+  const now = Date.now();
+  let created = 0;
+  for (let i = 1; i <= 5; i++) {
+    const isSchool = (i === 1);               // 1 scuola, 4 shop
+    const point = isSchool ? 'school' : 'shop';
+    const activity = isSchool ? pick(SEED_SCHOOL) : pick(SEED_SHOP);
+    const phone = '+346' + String(Math.floor(10000000 + Math.random() * 89999999));
+    const lang = pick(LANGS);
+    const participants = String(1 + Math.floor(Math.random() * 4));
+    const mk = Math.random() < 0.5 ? 1 : 0;
+    const created_at = new Date(now + i * 1000).toISOString();
+    try {
+      const res = await env.DB.prepare(
+        `INSERT INTO clients (first_name, last_name, email, phone, activity, point, participants,
+            marketing_consent, waiver_consent, privacy_consent, review_sent, lang, ip, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 1, 1, ?, ?, ?)`  // review_sent=1 cosi non riceve neanche la recensione
+      ).bind('Prova', String(i), 'prova' + i + '@example.com', phone, activity, point, participants, mk, lang, '', created_at).run();
+      const id = res.meta && res.meta.last_row_id;
+      await logChange(env, request, 'new', 'client', id, id, 'Prova ' + i, null,
+        clientSnap({ first_name: 'Prova', last_name: String(i), email: 'prova' + i + '@example.com', phone: phone, point: point, activity: activity, participants: participants, marketing_consent: mk }));
+      created++;
+    } catch (e) { /* salta e continua */ }
+  }
+  return json({ ok: true, created: created });
+}
+// Elimina tutti i clienti di prova (email @example.com) e i loro noleggi.
+async function handleSeedClear(request, env) {
+  const u = getUser(request);
+  if (u.role !== 'owner') return json({ error: 'forbidden' }, 403);
+  try {
+    const { results } = await env.DB.prepare(
+      "SELECT id, first_name, last_name, email, phone, point, activity, participants, marketing_consent FROM clients WHERE email LIKE '%@example.com'"
+    ).all();
+    let removed = 0;
+    for (const c of (results || [])) {
+      await env.DB.prepare('DELETE FROM rentals WHERE client_id=?').bind(c.id).run();
+      await env.DB.prepare('DELETE FROM clients WHERE id=?').bind(c.id).run();
+      await logChange(env, request, 'deleted', 'client', c.id, c.id, ((c.first_name || '') + ' ' + (c.last_name || '')).trim(), clientSnap(c), null);
+      removed++;
+    }
+    return json({ ok: true, removed: removed });
+  } catch (e) { return json({ error: 'server' }, 500); }
+}
+
 // ---- POST client-update ----------------------------------------------------
 async function handleClientUpdate(request, env) {
   const u = getUser(request);
@@ -1093,6 +1147,14 @@ export default {
       if (p === '/admin/api/log') {
         if (m !== 'GET') return json({ error: 'method_not_allowed' }, 405);
         return await handleLogGet(request, env);
+      }
+      if (p === '/admin/api/seed-test') {
+        if (m !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+        return await handleSeedTest(request, env);
+      }
+      if (p === '/admin/api/seed-clear') {
+        if (m !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+        return await handleSeedClear(request, env);
       }
       if (p === '/admin/api/test-welcome') {
         if (m !== 'GET') return json({ error: 'method_not_allowed' }, 405);
