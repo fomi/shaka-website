@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Shaka · Log modifiche</title>
+<style>
+  :root{
+    color-scheme: light;
+    --ground:#dbe3ea; --surface:#ffffff; --surface-2:#eef3f7;
+    --ink:#0d141c; --navy:#273043; --muted:#5a6b7a; --line:#d7e0e8; --line-2:#9fb0bf;
+    --cta:#1d2635;
+    --nuovo:#0a6a72; --nuovo-s:#cce7e8;
+    --creato:#1d7a4d; --creato-s:#d8efe2;
+    --aggiunta:#1d4ed8; --aggiunta-s:#dbeafe;
+    --modif:#c2410c; --modif-s:#ffe6d2;
+    --elim:#b91c1c; --elim-s:#f6ddd7;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{margin:0}
+  body{background:var(--ground);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:15px;line-height:1.45}
+  .wrap{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+  .top{display:flex;align-items:center;gap:10px;margin-bottom:2px}
+  h1{margin:0;font-size:22px}
+  .top .grow{flex:1}
+  .tbtn{font:inherit;font-size:14px;font-weight:700;text-decoration:none;color:var(--ink);background:var(--surface);border:2px solid var(--line-2);border-radius:10px;padding:7px 12px;cursor:pointer}
+  .tbtn:hover{border-color:var(--nuovo)}
+  .sub{color:var(--muted);font-size:14px;margin:2px 0 14px}
+  .tag6{font-size:13px;color:var(--muted)}
+  input.search{width:100%;padding:10px 12px;border:2px solid var(--line-2);border-radius:10px;font:inherit;font-size:15px;margin-bottom:10px}
+  input.search:focus{outline:none;border-color:var(--nuovo)}
+  .frow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .frow .lab{font-size:12px;font-weight:700;color:var(--muted);min-width:52px}
+  .seg{display:inline-flex;flex-wrap:wrap;gap:2px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:3px}
+  .seg button{font:inherit;font-size:12.5px;font-weight:700;border:none;background:none;color:var(--muted);padding:6px 11px;border-radius:8px;cursor:pointer;white-space:nowrap}
+  .seg button.on{background:var(--cta);color:#fff}
+  .list{margin-top:8px}
+  .rec{border:1px solid #e3e9ef;border-left:4px solid var(--line-2);border-radius:10px;background:var(--surface);margin-bottom:8px;overflow:hidden}
+  .rec-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 13px;cursor:pointer}
+  .rec-title{font-weight:700;font-size:14.5px;color:var(--navy)}
+  .rec-tags{display:flex;gap:6px;align-items:center;flex:0 0 auto}
+  .pill{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+  .pill.ent{background:var(--surface-2);color:#2c3a49}
+  .chev{color:var(--muted);font-size:12px}
+  .rec-body{display:none;padding:0 13px 11px}
+  .rec.open .rec-body{display:block}
+  .meta{font-size:12px;color:var(--muted);border-top:1px solid #eef2f6;padding-top:8px;margin-bottom:5px}
+  .fld{font-size:13.5px;margin-top:2px}
+  .old{color:var(--muted);text-decoration:line-through}
+  .new{font-weight:700;color:var(--navy)}
+  /* colori per azione */
+  .a-new{border-left-color:var(--nuovo)} .a-new .pill.act{background:var(--nuovo-s);color:var(--nuovo)}
+  .a-created{border-left-color:var(--creato)} .a-created .pill.act{background:var(--creato-s);color:var(--creato)}
+  .a-added{border-left-color:var(--aggiunta)} .a-added .pill.act{background:var(--aggiunta-s);color:var(--aggiunta)}
+  .a-updated{border-left-color:var(--modif)} .a-updated .pill.act{background:var(--modif-s);color:var(--modif)}
+  .a-deleted{border-left-color:var(--elim)} .a-deleted .pill.act{background:var(--elim-s);color:var(--elim)}
+  .empty{color:var(--muted);font-size:14px;padding:16px 2px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>Log modifiche</h1><span class="grow"></span><a class="tbtn" href="/admin">‹ Admin</a></div>
+  <p class="sub">Chi ha registrato, creato, aggiunto, modificato o eliminato, e cosa è cambiato. <span class="tag6">(ultimi 6 mesi)</span></p>
+
+  <input class="search" id="q" type="search" placeholder="Cerca cliente per nome…">
+  <div class="frow"><span class="lab">Chi</span><span class="seg" id="whoSeg"></span></div>
+  <div class="frow"><span class="lab">Azione</span><span class="seg" id="actSeg"></span></div>
+
+  <div class="list" id="list"><div class="empty">Carico…</div></div>
+</div>
+
+<script>
+(function(){
+  var OWNER='fomigiorgix@gmail.com', MATTEO='info@shaka-fuerte.com';
+  var ACT={ 'new':'Nuovo', 'created':'Creato', 'added':'Aggiunta', 'updated':'Modificato', 'deleted':'Eliminato' };
+  var LBL={ item:'Materiale', extras:'Extra', days:'Giorni', price:'Prezzo', paid:'Pagato', returned:'Restituito',
+            notes:'Note', phone:'Telefono', activity:'Attività', point:'Punto', participants:'Partecipanti',
+            first_name:'Nome', last_name:'Cognome', email:'Email', marketing_consent:'Consenso marketing' };
+  var ORDER_R=['item','extras','days','price','paid','returned','notes'];
+  var ORDER_C=['first_name','last_name','email','phone','point','activity','participants','marketing_consent'];
+
+  var data=[], fWho='all', fAct='all';
+
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function whoName(w){ if(!w||w==='check-in') return 'Check-in'; if(w===OWNER) return 'Giorgio'; if(w===MATTEO) return 'Matteo'; return 'Istruttore'; }
+  function whoCat(w){ if(!w||w==='check-in') return 'checkin'; if(w===OWNER) return 'giorgio'; if(w===MATTEO) return 'matteo'; return 'istruttori'; }
+  function fmtWhen(iso){ var d=new Date(iso); function p(n){return ('0'+n).slice(-2);}
+    return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes()); }
+  function fmtVal(k,v){ if(v==null||v==='') return '—';
+    if(k==='price'||k==='paid') return '€'+v;
+    if(k==='returned') return v? 'sì':'no';
+    if(k==='marketing_consent') return v? 'sì':'no';
+    if(k==='point') return v==='school'?'School':(v==='shop'?'Shop':esc(v));
+    return esc(v); }
+
+  function parse(s){ try{ return s?JSON.parse(s):null; }catch(e){ return null; } }
+
+  function bodyHtml(r){
+    var before=parse(r.before_json), after=parse(r.after_json);
+    var order = r.entity==='client'?ORDER_C:ORDER_R;
+    var lines='';
+    if(r.action==='updated' && before && after){
+      order.forEach(function(k){
+        var a=before[k], b=after[k];
+        var na=(a==null?'':String(a)), nb=(b==null?'':String(b));
+        if(na!==nb){ lines+='<div class="fld"><b>'+(LBL[k]||k)+':</b> <span class="old">'+fmtVal(k,a)+'</span> &rarr; <span class="new">'+fmtVal(k,b)+'</span></div>'; }
+      });
+      if(!lines) lines='<div class="fld" style="color:var(--muted)">Nessun campo modificato.</div>';
+    } else {
+      var snap = after || before; // created/added/new -> after ; deleted -> before
+      if(snap){ order.forEach(function(k){
+        if(snap[k]!=null && snap[k]!==''){ lines+='<div class="fld"><b>'+(LBL[k]||k)+':</b> '+fmtVal(k,snap[k])+'</div>'; }
+      }); }
+    }
+    return '<div class="meta">'+fmtWhen(r.at)+' · '+esc(whoName(r.who))+'</div>'+lines;
+  }
+
+  function matchesFilters(r){
+    if(fWho!=='all' && whoCat(r.who)!==fWho) return false;
+    if(fAct!=='all' && r.action!==fAct) return false;
+    var q=document.getElementById('q').value.trim().toLowerCase();
+    if(q && (r.client_name||'').toLowerCase().indexOf(q)<0) return false;
+    return true;
+  }
+
+  function render(){
+    var box=document.getElementById('list');
+    var rows=data.filter(matchesFilters);
+    if(!rows.length){ box.innerHTML='<div class="empty">Nessuna voce con questi filtri.</div>'; return; }
+    box.innerHTML=rows.map(function(r){
+      var ent = r.entity==='client'?'Cliente':'Shop';
+      var idlab = r.entity==='client'?('cliente #'+r.entity_id):('noleggio #'+r.entity_id);
+      var title = esc(r.client_name||'—')+' — '+idlab;
+      return '<div class="rec a-'+r.action+'">'+
+        '<div class="rec-head" onclick="this.parentNode.classList.toggle(\'open\')">'+
+          '<div class="rec-title">'+title+'</div>'+
+          '<div class="rec-tags"><span class="pill ent">'+ent+'</span><span class="pill act">'+(ACT[r.action]||r.action)+'</span><span class="chev">▾</span></div>'+
+        '</div>'+
+        '<div class="rec-body">'+bodyHtml(r)+'</div>'+
+      '</div>';
+    }).join('');
+  }
+
+  function seg(id, items, cur, cb){
+    document.getElementById(id).innerHTML=items.map(function(it){ return '<button data-v="'+it[0]+'" class="'+(cur===it[0]?'on':'')+'">'+it[1]+'</button>'; }).join('');
+    document.getElementById(id).querySelectorAll('button').forEach(function(b){ b.addEventListener('click',function(){ cb(b.getAttribute('data-v'));
+      document.getElementById(id).querySelectorAll('button').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); render(); }); });
+  }
+
+  seg('whoSeg', [['all','Tutti'],['checkin','Check-in'],['giorgio','Giorgio'],['matteo','Matteo'],['istruttori','Istruttori']], 'all', function(v){ fWho=v; });
+  seg('actSeg', [['all','Tutte'],['new','Nuovo'],['created','Creato'],['added','Aggiunta'],['updated','Modificato'],['deleted','Eliminato']], 'all', function(v){ fAct=v; });
+  document.getElementById('q').addEventListener('input', render);
+
+  fetch('/admin/api/log').then(function(r){ return r.json(); }).then(function(res){
+    data = (res && res.log) || [];
+    render();
+  }).catch(function(){ document.getElementById('list').innerHTML='<div class="empty">Impossibile caricare il log.</div>'; });
+})();
+</script>
+</body>
+</html>

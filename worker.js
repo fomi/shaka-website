@@ -322,26 +322,29 @@ async function handleCheckin(request, env, ctx) {
   const participants = data.participants ? String(data.participants).trim().slice(0, 500) : null;
 
   // 3) Insert
-  await env.DB.prepare(
+  const fn = String(data.first_name).trim().slice(0, 80);
+  const ln = String(data.last_name).trim().slice(0, 80);
+  const phoneV = String(data.phone).trim().slice(0, 40);
+  const insRes = await env.DB.prepare(
     `INSERT INTO clients
        (first_name, last_name, email, phone, activity, point, participants,
         marketing_consent, waiver_consent, privacy_consent, review_sent,
         lang, ip, created_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`
   ).bind(
-    String(data.first_name).trim().slice(0, 80),
-    String(data.last_name).trim().slice(0, 80),
-    email.slice(0, 120),
-    String(data.phone).trim().slice(0, 40),
-    activity,
-    point,
-    participants,
+    fn, ln, email.slice(0, 120), phoneV, activity, point, participants,
     data.marketing_consent ? 1 : 0,
     1, 1,
     (data.lang || 'en').slice(0, 5),
     ip,
     new Date().toISOString()
   ).run();
+
+  // Registro: nuovo cliente (via check-in del cliente stesso)
+  await logChange(env, null, 'new', 'client', insRes.meta && insRes.meta.last_row_id, insRes.meta && insRes.meta.last_row_id,
+    (fn + ' ' + ln).trim(),
+    null,
+    clientSnap({ first_name: fn, last_name: ln, email: email, phone: phoneV, point: point, activity: activity, participants: participants, marketing_consent: data.marketing_consent ? 1 : 0 }));
 
   // Welcome email, non-blocking: it never delays or breaks the check-in.
   if (ctx && env.BREVO_API_KEY) {
@@ -412,19 +415,29 @@ async function handleRentalSave(request, env) {
 
   try {
     if (d.id) {
+      const rid = parseInt(d.id, 10);
+      const before = await env.DB.prepare('SELECT item, extras, days, price, paid, notes, returned, client_id FROM rentals WHERE id=?').bind(rid).first();
       await env.DB.prepare(
         `UPDATE rentals SET item=?, extras=?, start_at=?, days=?, price=?, paid=?, notes=?, returned=?, returned_at=?
            WHERE id=?`
-      ).bind(item, extras, start_at, days, price, paid, notes, returned, returned_at, parseInt(d.id, 10)).run();
-      return json({ ok: true, id: parseInt(d.id, 10) });
+      ).bind(item, extras, start_at, days, price, paid, notes, returned, returned_at, rid).run();
+      const cid = before ? before.client_id : null;
+      await logChange(env, request, 'updated', 'rental', rid, cid, await clientNameById(env, cid),
+        rentalSnap(before), rentalSnap({ item: item, extras: extras, days: days, price: price, paid: paid, notes: notes, returned: returned }));
+      return json({ ok: true, id: rid });
     } else {
       const client_id = parseInt(d.client_id, 10);
       if (!client_id) return json({ error: 'missing_client' }, 400);
+      const cnt = await env.DB.prepare('SELECT COUNT(*) AS n FROM rentals WHERE client_id=?').bind(client_id).first();
+      const action = (cnt && cnt.n > 0) ? 'added' : 'created'; // primo materiale = created, successivi = added
       const res = await env.DB.prepare(
         `INSERT INTO rentals (client_id, item, extras, start_at, days, price, paid, notes, returned, returned_at, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).bind(client_id, item, extras, start_at, days, price, paid, notes, returned, returned_at, now).run();
-      return json({ ok: true, id: res.meta && res.meta.last_row_id });
+      const newId = res.meta && res.meta.last_row_id;
+      await logChange(env, request, action, 'rental', newId, client_id, await clientNameById(env, client_id),
+        null, rentalSnap({ item: item, extras: extras, days: days, price: price, paid: paid, notes: notes, returned: returned }));
+      return json({ ok: true, id: newId });
     }
   } catch (e) {
     return json({ error: 'server' }, 500);
@@ -440,9 +453,62 @@ async function handleRentalDelete(request, env) {
   const id = parseInt(d.id, 10);
   if (!id) return json({ error: 'missing_id' }, 400);
   try {
+    const before = await env.DB.prepare('SELECT item, extras, days, price, paid, notes, returned, client_id FROM rentals WHERE id=?').bind(id).first();
     await env.DB.prepare('DELETE FROM rentals WHERE id=?').bind(id).run();
+    const cid = before ? before.client_id : null;
+    await logChange(env, request, 'deleted', 'rental', id, cid, await clientNameById(env, cid), rentalSnap(before), null);
     return json({ ok: true });
   } catch (e) { return json({ error: 'server' }, 500); }
+}
+
+// ---- Registro modifiche (change log) ---------------------------------------
+// Scrive una riga nel log. Non deve mai far fallire l'operazione: tutto in try/catch.
+async function logChange(env, request, action, entity, entityId, clientId, clientName, before, after) {
+  try {
+    const who = (request && getUser(request).email) || 'check-in';
+    await env.DB.prepare(
+      `INSERT INTO change_log (at, who, action, entity, entity_id, client_id, client_name, before_json, after_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(
+      new Date().toISOString(), who, action, entity,
+      entityId != null ? entityId : null,
+      clientId != null ? clientId : null,
+      clientName || null,
+      before ? JSON.stringify(before) : null,
+      after ? JSON.stringify(after) : null
+    ).run();
+  } catch (e) { /* log best-effort, non blocca mai l'operazione */ }
+}
+function rentalSnap(r) {
+  if (!r) return null;
+  return { item: r.item, extras: r.extras || '', days: r.days, price: r.price, paid: r.paid, returned: r.returned ? 1 : 0, notes: r.notes || '' };
+}
+function clientSnap(c) {
+  if (!c) return null;
+  return { first_name: c.first_name, last_name: c.last_name, email: c.email, phone: c.phone, point: c.point, activity: c.activity, participants: c.participants || '', marketing_consent: c.marketing_consent ? 1 : 0 };
+}
+async function clientNameById(env, id) {
+  try { const c = await env.DB.prepare('SELECT first_name, last_name FROM clients WHERE id=?').bind(id).first();
+    return c ? ((c.first_name || '') + ' ' + (c.last_name || '')).trim() : null; } catch (e) { return null; }
+}
+// GET /admin/api/log : ultime righe del registro (solo owner)
+async function handleLogGet(request, env) {
+  const u = getUser(request);
+  if (u.role !== 'owner') return json({ error: 'forbidden' }, 403);
+  try {
+    const { results } = await env.DB.prepare(
+      `SELECT id, at, who, action, entity, entity_id, client_id, client_name, before_json, after_json
+         FROM change_log ORDER BY at DESC, id DESC LIMIT 800`
+    ).all();
+    return json({ ok: true, log: results || [] });
+  } catch (e) { return json({ ok: true, log: [], note: 'table_missing' }); }
+}
+// Pulizia automatica: elimina le righe piu vecchie di 6 mesi.
+async function cleanupLog(env) {
+  try {
+    const cutoff = new Date(Date.now() - 183 * 24 * 3600 * 1000).toISOString();
+    await env.DB.prepare('DELETE FROM change_log WHERE at < ?').bind(cutoff).run();
+  } catch (e) {}
 }
 
 // ---- POST client-update ----------------------------------------------------
@@ -459,8 +525,12 @@ async function handleClientUpdate(request, env) {
   const participants = d.participants ? String(d.participants).trim().slice(0, 500) : null;
   const phone = String(d.phone || '').trim().slice(0, 40);
   try {
+    const before = await env.DB.prepare('SELECT first_name, last_name, email, phone, point, activity, participants, marketing_consent FROM clients WHERE id=?').bind(id).first();
     await env.DB.prepare('UPDATE clients SET point=?, activity=?, participants=?, phone=? WHERE id=?')
       .bind(point, activity, participants, phone, id).run();
+    const after = before ? Object.assign({}, before, { point: point, activity: activity, participants: participants, phone: phone }) : null;
+    const name = before ? ((before.first_name || '') + ' ' + (before.last_name || '')).trim() : null;
+    await logChange(env, request, 'updated', 'client', id, id, name, clientSnap(before), clientSnap(after));
     return json({ ok: true });
   } catch (e) { return json({ error: 'server' }, 500); }
 }
@@ -474,8 +544,11 @@ async function handleClientDelete(request, env) {
   const id = parseInt(d.id, 10);
   if (!id) return json({ error: 'missing_id' }, 400);
   try {
+    const before = await env.DB.prepare('SELECT first_name, last_name, email, phone, point, activity, participants, marketing_consent FROM clients WHERE id=?').bind(id).first();
     await env.DB.prepare('DELETE FROM rentals WHERE client_id=?').bind(id).run();
     await env.DB.prepare('DELETE FROM clients WHERE id=?').bind(id).run();
+    const name = before ? ((before.first_name || '') + ' ' + (before.last_name || '')).trim() : null;
+    await logChange(env, request, 'deleted', 'client', id, id, name, clientSnap(before), null);
     return json({ ok: true });
   } catch (e) { return json({ error: 'server' }, 500); }
 }
@@ -1017,6 +1090,10 @@ export default {
         if (m !== 'GET') return json({ error: 'method_not_allowed' }, 405);
         return await handleRemindersNow(request, env);
       }
+      if (p === '/admin/api/log') {
+        if (m !== 'GET') return json({ error: 'method_not_allowed' }, 405);
+        return await handleLogGet(request, env);
+      }
       if (p === '/admin/api/test-welcome') {
         if (m !== 'GET') return json({ error: 'method_not_allowed' }, 405);
         return await handleTestEmail(request, env, 'welcome');
@@ -1060,7 +1137,7 @@ export default {
     const t = new Date(event.scheduledTime || Date.now());
     if (t.getUTCDay() === 1 && t.getUTCHours() === 6) ctx.waitUntil(runBackup(env));
     // Controllo salute giornaliero alle 04:00 UTC (fuori dalla finestra invio recensioni, poche subrequest).
-    if (t.getUTCHours() === 4) ctx.waitUntil(runHealthDaily(env));
+    if (t.getUTCHours() === 4) { ctx.waitUntil(runHealthDaily(env)); ctx.waitUntil(cleanupLog(env)); }
     // Promemoria shop allo staff, sempre a mezzanotte (00:00) locale Canarie tutto l'anno,
     // cosi' e' gia' in casella la mattina presto.
     // Il cron copre lo slot 00:00 UTC (ogni 2h, ora solare = 00:00 Canarie) e 23:00 UTC
