@@ -437,9 +437,12 @@
     var exArr = e && e.extras ? e.extras.split(',').map(function(s){return s.trim();}) : [];
     // materiale preselezionato: per nuovo = attivita del check-in del cliente (se nella lista)
     var preItem = e ? e.item : (c && c.activity && ITEMS.indexOf(c.activity)>=0 ? c.activity : ITEMS[0]);
+    // preserva sempre un valore salvato che non e' tra le voci standard, cosi' una modifica non lo riscrive
+    var itemOpts = ITEMS.slice();
+    if(preItem && itemOpts.indexOf(preItem)<0) itemOpts.unshift(preItem);
     return '<div class="addform"><div class="grid">'+
       '<label class="f full"><span class="flab">'+t('f_item')+'</span><select id="f_item" onchange="onFormChange()">'+
-        ITEMS.map(function(o){return '<option'+(preItem===o?' selected':'')+'>'+o+'</option>';}).join('')+'</select></label>'+
+        itemOpts.map(function(o){return '<option'+(preItem===o?' selected':'')+'>'+esc(o)+'</option>';}).join('')+'</select></label>'+
       '<label class="f full" id="surfWrap"'+(preItem==='Surf rental'?'':' hidden')+'><span class="flab">'+t('f_surf')+'</span><select id="f_surf" onchange="onFormChange()">'+
         '<option value="soft">'+t('f_soft')+'</option><option value="hard">'+t('f_hard')+'</option></select></label>'+
       '<label class="f full"><span class="flab">'+t('f_extras')+'</span><div class="extras">'+
@@ -462,15 +465,20 @@
 
   function gid(id){ return document.getElementById(id); }
   function shown(el){ return el && !el.hidden; }
-  // ricalcolo prezzo automatico (i campi prezzo/extra restano modificabili a mano)
-  window.onFormChange=function(){
-    var item=gid('f_item').value;
+  // visibilita condizionata dei campi (vale sia in aggiunta che in modifica, non tocca il prezzo):
+  // selettore surf solo per surf, harness solo kite/windsurf, carbon boom solo windsurf.
+  window.applyVisibility=function(){
+    var item=gid('f_item')?gid('f_item').value:'';
     var sw=gid('surfWrap'); if(sw) sw.hidden = (item!=='Surf rental');
-    var days=parseInt(gid('f_days').value,10)||1;
-    var surf=gid('f_surf')?gid('f_surf').value:'soft';
-    // visibilita extra condizionati: harness (kite/windsurf), carbon boom (solo windsurf)
     var hl=gid('exlab2'); if(hl){ var showH=HARNESS_ITEMS.indexOf(item)>=0; hl.hidden=!showH; if(!showH){ var h=gid('f_ex2'); if(h) h.checked=false; } }
     var cl=gid('exlab3'); if(cl){ var showC=(item==='Windsurf rental'); cl.hidden=!showC; if(!showC){ var cbx=gid('f_ex3'); if(cbx) cbx.checked=false; } }
+  };
+  // ricalcolo prezzo automatico (i campi prezzo/extra restano modificabili a mano)
+  window.onFormChange=function(){
+    applyVisibility();
+    var item=gid('f_item').value;
+    var days=parseInt(gid('f_days').value,10)||1;
+    var surf=gid('f_surf')?gid('f_surf').value:'soft';
     // prezzo fascia
     var info=priceInfo(item,days,surf);
     var extraWrap=gid('extraWrap'), pe=gid('f_price'), ex=gid('f_extra');
@@ -499,7 +507,7 @@
   };
 
   window.startAdd=function(){ editing='new'; pendingDel=null; renderPanel(); bindSave(); onFormChange(); };
-  window.editLine=function(id){ editing=id; pendingDel=null; renderPanel(); bindSave(); updateTotal(); };
+  window.editLine=function(id){ editing=id; pendingDel=null; renderPanel(); bindSave(); applyVisibility(); updateTotal(); };
   window.cancelForm=function(){ editing=null; renderPanel(); };
   function bindSave(){ var b=document.getElementById('f_save'); if(b) b.addEventListener('click', saveLine); }
 
