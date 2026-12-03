@@ -408,7 +408,7 @@
     var lines = rs.length ? rs.map(function(r){
       var bl=balR(r), rd=retDate(r.start_at,r.days);
       return '<div class="line '+lineCls(r)+'">'+
-        '<div class="line-top"><span class="it">'+esc(r.item)+(r.returned?' · '+t('returned'):'')+'</span>'+
+        '<div class="line-top"><span class="it">'+esc(r.item)+' <span style="color:var(--muted);font-weight:400;font-size:12px">#'+r.id+'</span>'+(r.returned?' · '+t('returned'):'')+'</span>'+
           '<span class="'+(bl>0?'bal-open':'bal-ok')+'">'+(bl>0?t('bal')+' '+eur(bl):t('settled'))+'</span></div>'+
         (r.extras?'<div class="ex">'+esc(r.extras)+'</div>':'')+
         (r.notes?'<div class="ex">'+esc(r.notes)+'</div>':'')+

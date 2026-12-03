@@ -64,7 +64,7 @@
   <div class="top"><h1>Log modifiche</h1><span class="grow"></span><a class="tbtn" href="/admin">‹ Admin</a></div>
   <p class="sub">Chi ha registrato, creato, aggiunto, modificato o eliminato, e cosa è cambiato. <span class="tag6">(ultimi 6 mesi)</span></p>
 
-  <input class="search" id="q" type="search" placeholder="Cerca cliente per nome…">
+  <input class="search" id="q" type="search" placeholder="Cerca per nome cliente o numero noleggio…">
   <div class="frow"><span class="lab">Chi</span><span class="seg" id="whoSeg"></span></div>
   <div class="frow"><span class="lab">Azione</span><span class="seg" id="actSeg"></span></div>
 
@@ -75,10 +75,10 @@
 (function(){
   var OWNER='fomigiorgix@gmail.com', MATTEO='info@shaka-fuerte.com';
   var ACT={ 'new':'Nuovo', 'created':'Creato', 'added':'Aggiunta', 'updated':'Modificato', 'deleted':'Eliminato' };
-  var LBL={ item:'Materiale', extras:'Extra', days:'Giorni', price:'Prezzo', paid:'Pagato', returned:'Restituito',
+  var LBL={ item:'Materiale', extras:'Extra', start_at:'Ritiro', days:'Giorni', price:'Prezzo', paid:'Pagato', returned:'Restituito',
             notes:'Note', phone:'Telefono', activity:'Attività', point:'Punto', participants:'Partecipanti',
             first_name:'Nome', last_name:'Cognome', email:'Email', marketing_consent:'Consenso marketing' };
-  var ORDER_R=['item','extras','days','price','paid','returned','notes'];
+  var ORDER_R=['item','extras','start_at','days','price','paid','returned','notes'];
   var ORDER_C=['first_name','last_name','email','phone','point','activity','participants','marketing_consent'];
 
   var data=[], fWho='all', fAct='all';
@@ -88,8 +88,11 @@
   function whoCat(w){ if(!w||w==='check-in') return 'checkin'; if(w===OWNER) return 'giorgio'; if(w===MATTEO) return 'matteo'; return 'istruttori'; }
   function fmtWhen(iso){ var d=new Date(iso); function p(n){return ('0'+n).slice(-2);}
     return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes()); }
+  function fmtDate(iso){ var d=new Date(iso); if(isNaN(d)) return esc(iso); function p(n){return ('0'+n).slice(-2);}
+    return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes()); }
   function fmtVal(k,v){ if(v==null||v==='') return '—';
     if(k==='price'||k==='paid') return '€'+v;
+    if(k==='start_at') return fmtDate(v);
     if(k==='returned') return v? 'sì':'no';
     if(k==='marketing_consent') return v? 'sì':'no';
     if(k==='point') return v==='school'?'School':(v==='shop'?'Shop':esc(v));
@@ -121,7 +124,12 @@
     if(fWho!=='all' && whoCat(r.who)!==fWho) return false;
     if(fAct!=='all' && r.action!==fAct) return false;
     var q=document.getElementById('q').value.trim().toLowerCase();
-    if(q && (r.client_name||'').toLowerCase().indexOf(q)<0) return false;
+    if(q){
+      var byName=(r.client_name||'').toLowerCase().indexOf(q)>=0;
+      var qn=q.replace(/[^0-9]/g,''); // "214" o "#214"
+      var byNum = qn!=='' && r.entity==='rental' && String(r.entity_id)===qn;
+      if(!byName && !byNum) return false;
+    }
     return true;
   }
 

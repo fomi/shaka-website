@@ -416,14 +416,14 @@ async function handleRentalSave(request, env) {
   try {
     if (d.id) {
       const rid = parseInt(d.id, 10);
-      const before = await env.DB.prepare('SELECT item, extras, days, price, paid, notes, returned, client_id FROM rentals WHERE id=?').bind(rid).first();
+      const before = await env.DB.prepare('SELECT item, extras, start_at, days, price, paid, notes, returned, client_id FROM rentals WHERE id=?').bind(rid).first();
       await env.DB.prepare(
         `UPDATE rentals SET item=?, extras=?, start_at=?, days=?, price=?, paid=?, notes=?, returned=?, returned_at=?
            WHERE id=?`
       ).bind(item, extras, start_at, days, price, paid, notes, returned, returned_at, rid).run();
       const cid = before ? before.client_id : null;
       await logChange(env, request, 'updated', 'rental', rid, cid, await clientNameById(env, cid),
-        rentalSnap(before), rentalSnap({ item: item, extras: extras, days: days, price: price, paid: paid, notes: notes, returned: returned }));
+        rentalSnap(before), rentalSnap({ item: item, extras: extras, start_at: start_at, days: days, price: price, paid: paid, notes: notes, returned: returned }));
       return json({ ok: true, id: rid });
     } else {
       const client_id = parseInt(d.client_id, 10);
@@ -436,7 +436,7 @@ async function handleRentalSave(request, env) {
       ).bind(client_id, item, extras, start_at, days, price, paid, notes, returned, returned_at, now).run();
       const newId = res.meta && res.meta.last_row_id;
       await logChange(env, request, action, 'rental', newId, client_id, await clientNameById(env, client_id),
-        null, rentalSnap({ item: item, extras: extras, days: days, price: price, paid: paid, notes: notes, returned: returned }));
+        null, rentalSnap({ item: item, extras: extras, start_at: start_at, days: days, price: price, paid: paid, notes: notes, returned: returned }));
       return json({ ok: true, id: newId });
     }
   } catch (e) {
@@ -453,7 +453,7 @@ async function handleRentalDelete(request, env) {
   const id = parseInt(d.id, 10);
   if (!id) return json({ error: 'missing_id' }, 400);
   try {
-    const before = await env.DB.prepare('SELECT item, extras, days, price, paid, notes, returned, client_id FROM rentals WHERE id=?').bind(id).first();
+    const before = await env.DB.prepare('SELECT item, extras, start_at, days, price, paid, notes, returned, client_id FROM rentals WHERE id=?').bind(id).first();
     await env.DB.prepare('DELETE FROM rentals WHERE id=?').bind(id).run();
     const cid = before ? before.client_id : null;
     await logChange(env, request, 'deleted', 'rental', id, cid, await clientNameById(env, cid), rentalSnap(before), null);
@@ -481,7 +481,7 @@ async function logChange(env, request, action, entity, entityId, clientId, clien
 }
 function rentalSnap(r) {
   if (!r) return null;
-  return { item: r.item, extras: r.extras || '', days: r.days, price: r.price, paid: r.paid, returned: r.returned ? 1 : 0, notes: r.notes || '' };
+  return { item: r.item, extras: r.extras || '', start_at: r.start_at || '', days: r.days, price: r.price, paid: r.paid, returned: r.returned ? 1 : 0, notes: r.notes || '' };
 }
 function clientSnap(c) {
   if (!c) return null;
