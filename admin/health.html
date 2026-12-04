@@ -93,19 +93,13 @@
     <div class="card coll">
       <button class="card-head" type="button" onclick="this.parentNode.classList.toggle('open')"><span class="ctitle">Email di prova</span><span class="chev">▾</span></button>
       <div class="card-body">
-        <p class="note">Invia una email reale di benvenuto o recensione all'indirizzo scelto, per verificare invio e resa grafica.</p>
+        <p class="note">Invia una email reale di prova all'indirizzo scelto. Ogni invio contiene tutte le lingue (Shop e School) in un'unica mail, per verificarle tutte in un colpo solo.</p>
         <div class="row">
           <div class="field grow"><label for="to">Invia a</label><input type="text" id="to" value="info@shaka-fuerte.com"></div>
-          <div class="field"><label for="lang">Lingua</label>
-            <select id="lang"><option value="it">Italiano</option><option value="en">English</option><option value="es">Español</option><option value="de">Deutsch</option></select>
-          </div>
-          <div class="field"><label for="point">Punto (recensione)</label>
-            <select id="point"><option value="school">Scuola</option><option value="shop">Negozio</option></select>
-          </div>
         </div>
         <div class="actions">
-          <button class="btn" id="btnWelcome" type="button">Invia benvenuto di prova</button>
-          <button class="btn" id="btnReview" type="button">Invia recensione di prova</button>
+          <button class="btn" id="btnWelcome" type="button">Email di benvenuto</button>
+          <button class="btn" id="btnReview" type="button">Recensione</button>
         </div>
         <div class="msg" id="mailMsg"></div>
       </div>
@@ -186,7 +180,7 @@
 
   function sendTest(kind, btn){
     var old=btn.textContent; btn.disabled=true; btn.textContent='Invio…';
-    var q='?to='+encodeURIComponent($('to').value)+'&lang='+encodeURIComponent($('lang').value)+'&point='+encodeURIComponent($('point').value);
+    var q='?to='+encodeURIComponent($('to').value);
     fetch('/admin/api/test-'+kind+q).then(function(r){ return r.json(); }).then(function(res){
       var m=$('mailMsg');
       if(res&&res.ok){ m.className='msg ok'; m.textContent='Email '+(kind==='review'?'recensione':'benvenuto')+' inviata a '+res.to+'. Controlla la casella.'; }

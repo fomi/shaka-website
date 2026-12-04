@@ -272,12 +272,8 @@ function legalLine(L) {
 function orgLine() {
   return '<div style="text-align:center;font-size:11px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:#c9c2b4;font-family:' + FONT + '">Shaka Fuerte SL · Costa Calma, Fuerteventura</div>';
 }
-function mailShell(lang, cardInner, footerInner) {
-  return '<!doctype html><html lang="' + lang + '"><head>' +
-    '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-    '<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">' +
-    '</head><body style="margin:0;padding:0;background:' + MAIL_BG + '">' +
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:' + MAIL_BG + '"><tr><td align="center" style="padding:24px 12px">' +
+function mailBlock(cardInner, footerInner) {
+  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:' + MAIL_BG + '"><tr><td align="center" style="padding:24px 12px">' +
     '<!--[if mso]><table role="presentation" align="center" width="560" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->' +
     '<div style="max-width:560px;margin:0 auto">' +
       '<div style="text-align:center;padding:0 0 14px"><img src="' + EMAIL.logo + '" width="128" alt="Shaka Fuerte" style="width:128px;max-width:128px;height:auto;border:0;display:inline-block"></div>' +
@@ -287,15 +283,26 @@ function mailShell(lang, cardInner, footerInner) {
       '</table>' +
     '</div>' +
     '<!--[if mso]></td></tr></table><![endif]-->' +
-    '</td></tr></table></body></html>';
+    '</td></tr></table>';
+}
+function mailDoc(lang, inner) {
+  return '<!doctype html><html lang="' + lang + '"><head>' +
+    '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">' +
+    '</head><body style="margin:0;padding:0;background:' + MAIL_BG + '">' + inner + '</body></html>';
+}
+function mailShell(lang, cardInner, footerInner) {
+  return mailDoc(lang, mailBlock(cardInner, footerInner));
+}
+// Etichetta separatrice usata solo nelle mail di prova combinate.
+function testLabel(txt) {
+  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:' + MAIL_BG + '"><tr><td align="center" style="padding:18px 12px 0;font:bold 12px ' + FONT + ';letter-spacing:2px;text-transform:uppercase;color:' + NAVY + '">' + txt + '</td></tr></table>';
 }
 
-function welcomeEmail(client) {
-  const lang = normLang(client.lang);
+function welcomeParts(lang, point, name) {
   const t = COPY[lang];
   const L = LEGAL[lang] || LEGAL.en;
-  const name = escapeHtml(client.first_name || '');
-  const isShop = client.point === 'shop';
+  const isShop = point === 'shop';
   const base = LANG_BASE[lang];
   const eyebrow = t.welcome + ' · ' + (isShop ? 'Shop' : 'School') + ' Costa Calma';
   const heading = name ? (t.hi + ' ' + name + '!') : (t.hi + '!');
@@ -313,11 +320,17 @@ function welcomeEmail(client) {
     promo +
     '<div style="text-align:center;margin-top:20px"><a href="' + IG_URL + '" style="color:' + NAVY + ';text-decoration:none;font-weight:bold;letter-spacing:1px;font-size:13.5px;font-family:' + FONT + '">' + t.ig + '</a></div>' +
     '<p style="margin:16px 0 0;font-size:15px;color:#555;font-family:' + FONT + '">' + t.w_sign + '</p>';
-  const footer = orgLine() + legalLine(L);
-  return { subject: t.w_sub.replace('{name}', name), html: mailShell(lang, card, footer) };
+  return { subject: t.w_sub.replace('{name}', name), card: card, footer: orgLine() + legalLine(L) };
+}
+function welcomeEmail(client) {
+  const lang = normLang(client.lang);
+  const name = escapeHtml(client.first_name || '');
+  const point = client.point === 'shop' ? 'shop' : 'school';
+  const p = welcomeParts(lang, point, name);
+  return { subject: p.subject, html: mailShell(lang, p.card, p.footer) };
 }
 
-async function reviewEmail(env, client) {
+async function reviewParts(env, client) {
   const lang = normLang(client.lang);
   const t = COPY[lang];
   const L = LEGAL[lang] || LEGAL.en;
@@ -333,7 +346,12 @@ async function reviewEmail(env, client) {
     '<div style="margin-top:12px">' + orgLine() + '</div>' +
     legalLine(L) +
     '<div style="text-align:center;margin-top:10px"><a href="' + unsubUrl + '" style="color:#6f6a60;text-decoration:none;font-size:11px;font-family:' + FONT + '">' + t.unsub + '</a></div>';
-  return { subject: t.r_sub.replace('{name}', name), html: mailShell(lang, card, footer), unsubUrl: unsubUrl };
+  return { subject: t.r_sub.replace('{name}', name), card: card, footer: footer, unsubUrl: unsubUrl };
+}
+async function reviewEmail(env, client) {
+  const lang = normLang(client.lang);
+  const p = await reviewParts(env, client);
+  return { subject: p.subject, html: mailShell(lang, p.card, p.footer), unsubUrl: p.unsubUrl };
 }
 
 // One-click unsubscribe headers (RFC 8058) for marketing emails (review).
@@ -1261,18 +1279,33 @@ async function handleHealth(request, env) {
 }
 
 // Invio di una email di prova (solo owner): GET /admin/api/test-welcome | /admin/api/test-review
+// Mail di prova (solo owner): una sola email che impila TUTTE le varianti
+// (Shop e School, 4 lingue) cosi da verificarle in un colpo solo.
 async function handleTestEmail(request, env, kind) {
   const u = getUser(request);
   if (u.role !== 'owner') return json({ error: 'forbidden' }, 403);
   const url = new URL(request.url);
   const to = (url.searchParams.get('to') || BACKUP_TO).trim();
-  const lang = url.searchParams.get('lang') || 'it';
-  const point = url.searchParams.get('point') === 'shop' ? 'shop' : 'school';
-  const client = { id: 0, first_name: 'Test', email: to, point: point, lang: lang };
+  const langs = ['it', 'en', 'es', 'de'];
+  const points = ['shop', 'school'];
   try {
-    const mail = kind === 'review' ? await reviewEmail(env, client) : welcomeEmail(client);
-    const hdrs = (kind === 'review' && mail.unsubUrl) ? unsubHeaders(mail.unsubUrl) : undefined;
-    const r = await sendBrevo(env, to, 'Test', '[TEST] ' + mail.subject, mail.html, hdrs);
+    let blocks = '';
+    let anyUnsub = null;
+    for (const pt of points) {
+      for (const lg of langs) {
+        if (kind === 'review') {
+          const p = await reviewParts(env, { id: 0, first_name: 'Test', point: pt, lang: lg });
+          blocks += testLabel('Recensione · ' + pt + ' · ' + lg.toUpperCase()) + mailBlock(p.card, p.footer);
+          anyUnsub = p.unsubUrl;
+        } else {
+          const p = welcomeParts(lg, pt, 'Test');
+          blocks += testLabel('Benvenuto · ' + pt + ' · ' + lg.toUpperCase()) + mailBlock(p.card, p.footer);
+        }
+      }
+    }
+    const subject = '[TEST] ' + (kind === 'review' ? 'Recensione' : 'Benvenuto') + ' · tutte le lingue (shop + school)';
+    const hdrs = (kind === 'review' && anyUnsub) ? unsubHeaders(anyUnsub) : undefined;
+    const r = await sendBrevo(env, to, 'Test', subject, mailDoc('it', blocks), hdrs);
     return json({ ok: !!(r && r.ok), to: to, kind: kind, status: r && r.status });
   } catch (e) { return json({ ok: false, error: 'server' }, 500); }
 }
