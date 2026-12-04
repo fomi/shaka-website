@@ -87,6 +87,17 @@ const REVIEW_LINKS = {
   school: 'https://g.page/r/CWE8qk9jJ7UhEBM/review',
   shop: 'https://g.page/r/CaZqaZ7KgNcKEBM/review'
 };
+// WhatsApp per punto (solo cifre, formato wa.me)
+const WA = { shop: '34679561225', school: '34608461157' };
+// "Come arrivare" per punto (link Maps, neutri per lingua)
+const MAPS = {
+  shop: 'https://www.google.com/maps?q=28.1565063,-14.2332454',
+  school: 'https://www.google.com/maps?q=28.165547,-14.2189942'
+};
+const IG_URL = 'https://instagram.com/shaka_fuerte';
+// Base del percorso per lingua: EN alla radice, le altre in cartella
+const LANG_BASE = { en: '', es: '/es', it: '/it', de: '/de' };
+const REVIEW_AFTER_RETURN_HOURS = 2;   // shop: recensione X ore dopo la restituzione
 const REVIEW_DELAY_HOURS = 48;   // send the review request 2 days after check-in
 const REVIEW_HOUR_FROM = 9;      // only send between 09:00 and 20:00 Canary time
 const REVIEW_HOUR_TO = 20;
@@ -110,45 +121,97 @@ const LEGAL = {
 };
 const COPY = {
   en: {
-    hi: 'Hi',
+    hi: 'Hi', welcome: 'Welcome',
     w_sub: 'Welcome to Shaka, {name}!',
-    w_body: "Thanks for checking in with Shaka Fuerte. We're stoked to have you on the water with us. If you need anything during your stay, just ask our team on the spot or reply to this email.",
+    w_body_shop: 'Thanks for checking in with Shaka Fuerte. Our Shop has everything ready for you: windsurf, kite, surf, surfskate and more to rent. If you want a hand choosing the right gear or some advice on wind and wave conditions, message us on WhatsApp or come by the Shop.',
+    w_body_school: "Thanks for checking in with Shaka Fuerte. We're stoked to have you on the water with us. If you need anything during your stay, just ask our team on the spot or message us on WhatsApp.",
     w_sign: 'See you out there, the Shaka Fuerte team',
+    btn_wa: 'Message us on WhatsApp',
+    btn_map_shop: 'How to reach the Shop', btn_map_school: 'How to reach the School',
+    cp_shop_eyebrow: 'Not just rental', cp_shop_head: 'Learn with us',
+    cp_shop_text: 'Never tried windsurf or wingfoil? At our School in Costa Calma we run courses for all levels, every day.',
+    cp_shop_link: 'Discover the School courses',
+    offer_shop_title: '10% off the full course', offer_shop_sub: 'windsurf or wingfoil · valid during your stay',
+    cp_school_eyebrow: 'Take Shaka Home', cp_school_head: 'Come by the Shop',
+    cp_school_text: 'Drop by our Shop in Costa Calma: clothing, accessories and everything you need for your day on the water.',
+    cp_school_link: 'Explore the Shop',
+    offer_school_title: '10% in the Shop', offer_school_sub: 'on purchases over €50 · valid during your stay',
+    ig: 'Follow us on Instagram @shaka_fuerte',
     r_sub: 'How was your session, {name}?',
+    r_eyebrow: 'Thanks for stopping by', r_head: 'How did it go, {name}?',
     r_body: 'We hope you had a great time with Shaka Fuerte. If you have a minute, a quick Google review would mean a lot and helps other people find us.',
     r_btn: 'Leave a review',
     r_sign: 'Thank you and see you soon, the Shaka Fuerte team',
     unsub: 'Unsubscribe'
   },
   es: {
-    hi: 'Hola',
+    hi: 'Hola', welcome: 'Bienvenido',
     w_sub: '¡Bienvenido a Shaka, {name}!',
-    w_body: 'Gracias por registrarte en Shaka Fuerte. Nos alegra tenerte con nosotros en el agua. Si necesitas cualquier cosa durante tu estancia, pregunta a nuestro equipo en el centro o responde a este correo.',
+    w_body_shop: 'Gracias por registrarte en Shaka Fuerte. En nuestro Shop tienes todo listo: alquiler de windsurf, kite, surf, surfskate y mucho más. Si quieres ayuda para elegir el equipo adecuado o un consejo sobre las condiciones de viento y olas, escríbenos por WhatsApp o pásate por el Shop.',
+    w_body_school: 'Gracias por registrarte en Shaka Fuerte. Nos alegra tenerte con nosotros en el agua. Si necesitas cualquier cosa durante tu estancia, pregunta a nuestro equipo en el centro o escríbenos por WhatsApp.',
     w_sign: 'Nos vemos en el agua, el equipo de Shaka Fuerte',
+    btn_wa: 'Escríbenos por WhatsApp',
+    btn_map_shop: 'Cómo llegar al Shop', btn_map_school: 'Cómo llegar a la School',
+    cp_shop_eyebrow: 'No solo alquiler', cp_shop_head: 'Aprende con nosotros',
+    cp_shop_text: '¿Nunca has probado el windsurf o el wingfoil? En nuestra School de Costa Calma hacemos cursos para todos los niveles, cada día.',
+    cp_shop_link: 'Descubre los cursos de la School',
+    offer_shop_title: '10% en el curso completo', offer_shop_sub: 'windsurf o wingfoil · válido durante toda tu estancia',
+    cp_school_eyebrow: 'Take Shaka Home', cp_school_head: 'Pásate por el Shop',
+    cp_school_text: 'Pásate por nuestro Shop en Costa Calma: ropa, accesorios y todo lo que necesitas para tu día en el agua.',
+    cp_school_link: 'Descubre el Shop',
+    offer_school_title: '10% en el Shop', offer_school_sub: 'en compras superiores a 50€ · válido durante toda tu estancia',
+    ig: 'Síguenos en Instagram @shaka_fuerte',
     r_sub: '¿Qué tal tu sesión, {name}?',
+    r_eyebrow: 'Gracias por pasarte', r_head: '¿Qué tal, {name}?',
     r_body: 'Esperamos que lo hayas pasado genial con Shaka Fuerte. Si tienes un minuto, una breve reseña en Google significaría mucho y ayuda a que otros nos encuentren.',
     r_btn: 'Dejar una reseña',
     r_sign: 'Gracias y hasta pronto, el equipo de Shaka Fuerte',
     unsub: 'Darse de baja'
   },
   it: {
-    hi: 'Ciao',
+    hi: 'Ciao', welcome: 'Benvenuto',
     w_sub: 'Benvenuto a Shaka, {name}!',
-    w_body: 'Grazie per aver fatto il check-in da Shaka Fuerte. Siamo felici di averti con noi in acqua. Se ti serve qualcosa durante il soggiorno, chiedi al nostro team sul posto o rispondi a questa email.',
+    w_body_shop: "Grazie per esserti registrato da Shaka Fuerte. Nel nostro Shop trovi tutto pronto: noleggio di windsurf, kite, surf, surfskate e altro ancora. Se vuoi una mano a scegliere l'attrezzatura giusta o un consiglio sulle condizioni di vento e onde, scrivici su WhatsApp o passa dallo Shop.",
+    w_body_school: 'Grazie per aver fatto il check-in da Shaka Fuerte. Siamo felici di averti con noi in acqua. Se ti serve qualcosa durante il soggiorno, chiedi al nostro team sul posto o scrivici su WhatsApp.',
     w_sign: 'Ci vediamo in acqua, il team di Shaka Fuerte',
+    btn_wa: 'Scrivici su WhatsApp',
+    btn_map_shop: 'Come arrivare allo Shop', btn_map_school: 'Come arrivare alla School',
+    cp_shop_eyebrow: 'Non solo noleggio', cp_shop_head: 'Impara con noi',
+    cp_shop_text: 'Mai provato il windsurf o il wingfoil? Nella nostra School a Costa Calma facciamo corsi per tutti i livelli, ogni giorno.',
+    cp_shop_link: 'Scopri i corsi della School',
+    offer_shop_title: '10% sul corso completo', offer_shop_sub: 'windsurf o wingfoil · valido per tutto il soggiorno',
+    cp_school_eyebrow: 'Take Shaka Home', cp_school_head: 'Passa dallo Shop',
+    cp_school_text: 'Fai un salto nel nostro Shop a Costa Calma: abbigliamento, accessori e tutto il necessario per la tua giornata in acqua.',
+    cp_school_link: 'Scopri lo Shop',
+    offer_school_title: '10% nello Shop', offer_school_sub: 'su una spesa superiore a 50€ · valido per tutto il soggiorno',
+    ig: 'Seguici su Instagram @shaka_fuerte',
     r_sub: "Com'è andata la tua sessione, {name}?",
+    r_eyebrow: 'Grazie per essere passato', r_head: "Com'è andata, {name}?",
     r_body: 'Speriamo tu ti sia divertito con Shaka Fuerte. Se hai un minuto, una breve recensione su Google per noi significa molto e aiuta altri a trovarci.',
     r_btn: 'Lascia una recensione',
     r_sign: 'Grazie e a presto, il team di Shaka Fuerte',
     unsub: 'Annulla iscrizione'
   },
   de: {
-    hi: 'Hallo',
+    hi: 'Hallo', welcome: 'Willkommen',
     w_sub: 'Willkommen bei Shaka, {name}!',
-    w_body: 'danke für deinen Check-in bei Shaka Fuerte. Schön, dass du mit uns aufs Wasser gehst. Wenn du während deines Aufenthalts etwas brauchst, frag einfach unser Team vor Ort oder antworte auf diese E-Mail.',
+    w_body_shop: 'Danke für deinen Check-in bei Shaka Fuerte. In unserem Shop steht alles für dich bereit: Windsurf, Kite, Surf, Surfskate und mehr zum Verleih. Wenn du Hilfe bei der Wahl der richtigen Ausrüstung oder einen Tipp zu Wind und Wellen möchtest, schreib uns per WhatsApp oder komm im Shop vorbei.',
+    w_body_school: 'Danke für deinen Check-in bei Shaka Fuerte. Schön, dass du mit uns aufs Wasser gehst. Wenn du während deines Aufenthalts etwas brauchst, frag einfach unser Team vor Ort oder schreib uns per WhatsApp.',
     w_sign: 'Wir sehen uns auf dem Wasser, dein Team von Shaka Fuerte',
+    btn_wa: 'Schreib uns per WhatsApp',
+    btn_map_shop: 'So erreichst du den Shop', btn_map_school: 'So erreichst du die School',
+    cp_shop_eyebrow: 'Nicht nur Verleih', cp_shop_head: 'Lern mit uns',
+    cp_shop_text: 'Noch nie Windsurfen oder Wingfoilen probiert? In unserer School in Costa Calma geben wir täglich Kurse für alle Levels.',
+    cp_shop_link: 'Entdecke die Kurse der School',
+    offer_shop_title: '10% auf den kompletten Kurs', offer_shop_sub: 'Windsurf oder Wingfoil · gültig während deines Aufenthalts',
+    cp_school_eyebrow: 'Take Shaka Home', cp_school_head: 'Komm im Shop vorbei',
+    cp_school_text: 'Komm in unserem Shop in Costa Calma vorbei: Kleidung, Accessoires und alles, was du für deinen Tag auf dem Wasser brauchst.',
+    cp_school_link: 'Entdecke den Shop',
+    offer_school_title: '10% im Shop', offer_school_sub: 'ab 50€ Einkauf · gültig während deines Aufenthalts',
+    ig: 'Folge uns auf Instagram @shaka_fuerte',
     r_sub: 'Wie war deine Session, {name}?',
-    r_body: 'wir hoffen, du hattest eine tolle Zeit bei Shaka Fuerte. Wenn du eine Minute hast, würde uns eine kurze Bewertung auf Google sehr helfen und andere finden uns leichter.',
+    r_eyebrow: 'Danke für deinen Besuch', r_head: "Wie war's, {name}?",
+    r_body: 'Wir hoffen, du hattest eine tolle Zeit bei Shaka Fuerte. Wenn du eine Minute hast, würde uns eine kurze Bewertung auf Google sehr helfen und andere finden uns leichter.',
     r_btn: 'Bewertung abgeben',
     r_sign: 'Danke und bis bald, dein Team von Shaka Fuerte',
     unsub: 'Abmelden'
@@ -168,58 +231,130 @@ async function unsubToken(env, id) {
   return Array.from(new Uint8Array(sig)).slice(0, 12).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
 }
 
-function emailShell(lang, bodyHtml) {
-  const L = LEGAL[lang] || LEGAL.en;
-  return '<!doctype html><html><body style="margin:0;background:#dbe3ea;font-family:Arial,Helvetica,sans-serif;color:#0d141c">' +
-    '<div style="max-width:560px;margin:0 auto;padding:22px 14px">' +
-      '<div style="text-align:center;margin-bottom:16px"><img src="' + EMAIL.logo + '" alt="Shaka Fuerte" width="120" style="width:120px;max-width:120px;height:auto"></div>' +
-      '<div style="background:#ffffff;border-radius:16px;padding:24px 22px;font-size:16px;line-height:1.5">' + bodyHtml + '</div>' +
-      '<div style="text-align:center;color:#465767;font-size:12px;margin-top:16px;line-height:1.7">' +
-        'Shaka Fuerte SL · Costa Calma, Fuerteventura<br>' +
-        '<a href="' + EMAIL.site + L.terms + '" style="color:#465767">' + L.tL + '</a> · ' +
-        '<a href="' + EMAIL.site + L.privacy + '" style="color:#465767">' + L.pL + '</a>' +
-      '</div>' +
-    '</div></body></html>';
+// ---- Email building: bulletproof tables, Shaka style, dark-mode safe ---------
+const MAIL_BG = '#ece6dd', CARD_BG = '#fbfaf7', FOOT_BG = '#141414';
+const INK = '#141414', MUTED = '#9a8f7c', NAVY = '#273043', CORAL = '#FF7F50', WA_GREEN = '#25d366';
+const FONT = 'Arial,Helvetica,sans-serif';
+
+function mailButton(href, bg, color, label) {
+  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 8px"><tr>' +
+    '<td align="center" bgcolor="' + bg + '" style="background:' + bg + ';border-radius:10px">' +
+    '<a href="' + href + '" style="display:block;padding:13px 16px;color:' + color + ';text-decoration:none;font-weight:bold;letter-spacing:1px;text-transform:uppercase;font-size:13px;font-family:' + FONT + '">' + label + '</a>' +
+    '</td></tr></table>';
+}
+function eyebrowHtml(txt) {
+  return '<div style="font-size:11px;font-weight:bold;letter-spacing:3px;text-transform:uppercase;color:' + MUTED + ';margin:0 0 8px;font-family:' + FONT + '">' + txt + '</div>';
+}
+function headingHtml(txt) {
+  return '<div style="font-size:30px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;line-height:1.05;color:' + INK + ';margin:0 0 16px;font-family:' + FONT + '">' + txt + '</div>';
+}
+function promoBlock(eyebrow, head, text, link, linkLabel, offerTitle, offerSub) {
+  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 0"><tr><td style="border-top:1px solid #ece6dd;padding-top:20px">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f3eee4;border-radius:14px"><tr><td style="padding:18px 18px 16px">' +
+      '<div style="font-size:10px;font-weight:bold;letter-spacing:3px;text-transform:uppercase;color:#b07a4f;margin-bottom:5px;font-family:' + FONT + '">' + eyebrow + '</div>' +
+      '<div style="font-size:22px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;line-height:1.05;color:' + INK + ';margin-bottom:9px;font-family:' + FONT + '">' + head + '</div>' +
+      '<p style="margin:0 0 12px;font-size:14.5px;line-height:1.5;color:#3a3a3a;font-family:' + FONT + '">' + text + '</p>' +
+      '<a href="' + link + '" style="color:' + NAVY + ';text-decoration:none;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;font-size:12.5px;font-family:' + FONT + '">' + linkLabel + ' &rarr;</a>' +
+    '</td></tr></table>' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px"><tr><td align="center" bgcolor="' + CORAL + '" style="background:' + CORAL + ';border-radius:14px;padding:14px 16px">' +
+      '<div style="font-size:17px;font-weight:bold;letter-spacing:.5px;text-transform:uppercase;color:' + INK + ';line-height:1.15;font-family:' + FONT + '">' + offerTitle + '</div>' +
+      '<div style="font-size:13px;color:#3a1e10;margin-top:3px;font-family:' + FONT + '">' + offerSub + '</div>' +
+    '</td></tr></table>' +
+  '</td></tr></table>';
+}
+function legalLine(L) {
+  return '<div style="text-align:center;margin-top:6px">' +
+    '<a href="' + EMAIL.site + L.terms + '" style="color:#8f897d;text-decoration:none;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-family:' + FONT + '">' + L.tL + '</a>' +
+    '<span style="color:#5a554c"> · </span>' +
+    '<a href="' + EMAIL.site + L.privacy + '" style="color:#8f897d;text-decoration:none;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-family:' + FONT + '">' + L.pL + '</a>' +
+  '</div>';
+}
+function orgLine() {
+  return '<div style="text-align:center;font-size:11px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:#c9c2b4;font-family:' + FONT + '">Shaka Fuerte SL · Costa Calma, Fuerteventura</div>';
+}
+function mailShell(lang, cardInner, footerInner) {
+  return '<!doctype html><html lang="' + lang + '"><head>' +
+    '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">' +
+    '</head><body style="margin:0;padding:0;background:' + MAIL_BG + '">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:' + MAIL_BG + '"><tr><td align="center" style="padding:24px 12px">' +
+    '<!--[if mso]><table role="presentation" align="center" width="560" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->' +
+    '<div style="max-width:560px;margin:0 auto">' +
+      '<div style="text-align:center;padding:0 0 14px"><img src="' + EMAIL.logo + '" width="128" alt="Shaka Fuerte" style="width:128px;max-width:128px;height:auto;border:0;display:inline-block"></div>' +
+      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-radius:16px;overflow:hidden">' +
+        '<tr><td style="background:' + CARD_BG + ';padding:26px 24px 22px;border-radius:16px 16px 0 0">' + cardInner + '</td></tr>' +
+        '<tr><td style="background:' + FOOT_BG + ';padding:16px 22px;border-radius:0 0 16px 16px">' + footerInner + '</td></tr>' +
+      '</table>' +
+    '</div>' +
+    '<!--[if mso]></td></tr></table><![endif]-->' +
+    '</td></tr></table></body></html>';
 }
 
 function welcomeEmail(client) {
   const lang = normLang(client.lang);
   const t = COPY[lang];
+  const L = LEGAL[lang] || LEGAL.en;
   const name = escapeHtml(client.first_name || '');
-  const body = '<p style="margin:0 0 14px">' + t.hi + ' ' + name + ',</p>' +
-    '<p style="margin:0 0 14px">' + t.w_body + '</p>' +
-    '<p style="margin:0">' + t.w_sign + '</p>';
-  return { subject: t.w_sub.replace('{name}', name), html: emailShell(lang, body) };
+  const isShop = client.point === 'shop';
+  const base = LANG_BASE[lang];
+  const eyebrow = t.welcome + ' · ' + (isShop ? 'Shop' : 'School') + ' Costa Calma';
+  const heading = name ? (t.hi + ' ' + name + '!') : (t.hi + '!');
+  const body = isShop ? t.w_body_shop : t.w_body_school;
+  const waHref = 'https://wa.me/' + (isShop ? WA.shop : WA.school);
+  const mapHref = isShop ? MAPS.shop : MAPS.school;
+  const mapLabel = isShop ? t.btn_map_shop : t.btn_map_school;
+  const promo = isShop
+    ? promoBlock(t.cp_shop_eyebrow, t.cp_shop_head, t.cp_shop_text, EMAIL.site + base + '/school.html', t.cp_shop_link, t.offer_shop_title, t.offer_shop_sub)
+    : promoBlock(t.cp_school_eyebrow, t.cp_school_head, t.cp_school_text, EMAIL.site + base + '/shop.html#apparel', t.cp_school_link, t.offer_school_title, t.offer_school_sub);
+  const card = eyebrowHtml(eyebrow) + headingHtml(heading) +
+    '<p style="margin:0 0 20px;font-size:16px;line-height:1.55;color:#262626;font-family:' + FONT + '">' + body + '</p>' +
+    mailButton(waHref, WA_GREEN, '#ffffff', t.btn_wa) +
+    mailButton(mapHref, NAVY, '#ffffff', mapLabel) +
+    promo +
+    '<div style="text-align:center;margin-top:20px"><a href="' + IG_URL + '" style="color:' + NAVY + ';text-decoration:none;font-weight:bold;letter-spacing:1px;font-size:13.5px;font-family:' + FONT + '">' + t.ig + '</a></div>' +
+    '<p style="margin:16px 0 0;font-size:15px;color:#555;font-family:' + FONT + '">' + t.w_sign + '</p>';
+  const footer = orgLine() + legalLine(L);
+  return { subject: t.w_sub.replace('{name}', name), html: mailShell(lang, card, footer) };
 }
 
 async function reviewEmail(env, client) {
   const lang = normLang(client.lang);
   const t = COPY[lang];
+  const L = LEGAL[lang] || LEGAL.en;
   const name = escapeHtml(client.first_name || '');
   const link = REVIEW_LINKS[client.point] || REVIEW_LINKS.shop;
   const token = await unsubToken(env, client.id);
   const unsubUrl = EMAIL.site + '/unsubscribe?id=' + client.id + '&t=' + token + '&l=' + lang;
-  const btn = '<div style="text-align:center;margin:22px 0"><a href="' + link + '" style="display:inline-block;background:#0a6a72;color:#ffffff;text-decoration:none;font-weight:bold;padding:13px 26px;border-radius:10px">' + t.r_btn + '</a></div>';
-  const body = '<p style="margin:0 0 14px">' + t.hi + ' ' + name + ',</p>' +
-    '<p style="margin:0 0 4px">' + t.r_body + '</p>' + btn +
-    '<p style="margin:0">' + t.r_sign + '</p>';
-  const unsubLine = '<div style="text-align:center;margin-top:10px"><a href="' + unsubUrl + '" style="color:#8a99a8;font-size:11px">' + t.unsub + '</a></div>';
-  const shell = emailShell(lang, body).replace('</div></body></html>', unsubLine + '</div></body></html>');
-  return { subject: t.r_sub.replace('{name}', name), html: shell };
+  const card = '<div style="text-align:center">' + eyebrowHtml(t.r_eyebrow) + headingHtml(t.r_head.replace('{name}', name)) + '</div>' +
+    '<p style="margin:0 0 22px;font-size:16px;line-height:1.55;color:#262626;font-family:' + FONT + '">' + t.r_body + '</p>' +
+    mailButton(link, NAVY, '#ffffff', t.r_btn) +
+    '<p style="margin:22px 0 0;font-size:15px;color:#555;font-family:' + FONT + '">' + t.r_sign + '</p>';
+  const footer = '<div style="text-align:center"><a href="' + IG_URL + '" style="color:#c9c2b4;text-decoration:none;font-weight:bold;letter-spacing:1px;font-size:12.5px;font-family:' + FONT + '">' + t.ig + '</a></div>' +
+    '<div style="margin-top:12px">' + orgLine() + '</div>' +
+    legalLine(L) +
+    '<div style="text-align:center;margin-top:10px"><a href="' + unsubUrl + '" style="color:#6f6a60;text-decoration:none;font-size:11px;font-family:' + FONT + '">' + t.unsub + '</a></div>';
+  return { subject: t.r_sub.replace('{name}', name), html: mailShell(lang, card, footer), unsubUrl: unsubUrl };
 }
 
-async function sendBrevo(env, toEmail, toName, subject, html) {
+// One-click unsubscribe headers (RFC 8058) for marketing emails (review).
+function unsubHeaders(unsubUrl) {
+  return { 'List-Unsubscribe': '<' + unsubUrl + '>', 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' };
+}
+
+async function sendBrevo(env, toEmail, toName, subject, html, headers) {
   if (!env.BREVO_API_KEY) return { skipped: true };
+  const payload = {
+    sender: { name: EMAIL.from_name, email: EMAIL.from_email },
+    to: [{ email: toEmail, name: toName || undefined }],
+    replyTo: { email: EMAIL.reply_to, name: EMAIL.from_name },
+    subject: subject,
+    htmlContent: html
+  };
+  if (headers) payload.headers = headers;
   const res = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: { 'api-key': env.BREVO_API_KEY, 'content-type': 'application/json', 'accept': 'application/json' },
-    body: JSON.stringify({
-      sender: { name: EMAIL.from_name, email: EMAIL.from_email },
-      to: [{ email: toEmail, name: toName || undefined }],
-      replyTo: { email: EMAIL.reply_to, name: EMAIL.from_name },
-      subject: subject,
-      htmlContent: html
-    })
+    body: JSON.stringify(payload)
   });
   return { ok: res.ok, status: res.status };
 }
@@ -239,18 +374,30 @@ async function sendReviewBatch(env) {
     hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Atlantic/Canary', hour: '2-digit', hour12: false }).format(now));
   } catch (e) { hour = now.getUTCHours(); }
   if (hour < REVIEW_HOUR_FROM || hour >= REVIEW_HOUR_TO) return;
-  const cutoff = new Date(now.getTime() - REVIEW_DELAY_HOURS * 3600 * 1000).toISOString();
+  const cutoff = new Date(now.getTime() - REVIEW_DELAY_HOURS * 3600 * 1000).toISOString();          // check-in based
+  const retcut = new Date(now.getTime() - REVIEW_AFTER_RETURN_HOURS * 3600 * 1000).toISOString();   // return based
+  // School: 48h dal check-in. Shop con materiale: tutto restituito e ultima restituzione
+  // passata da almeno REVIEW_AFTER_RETURN_HOURS. Shop senza materiale: fallback a 48h dal check-in.
   const sel = await env.DB.prepare(
-    `SELECT id, first_name, email, point, lang FROM clients
-      WHERE review_sent = 0 AND marketing_consent = 1 AND email IS NOT NULL AND email <> ''
-        AND created_at <= ?
-      ORDER BY created_at ASC LIMIT ?`
-  ).bind(cutoff, REVIEW_BATCH).all();
+    `SELECT c.id, c.first_name, c.email, c.point, c.lang FROM clients c
+      WHERE c.review_sent = 0 AND c.marketing_consent = 1 AND c.email IS NOT NULL AND c.email <> ''
+        AND (
+          (c.point = 'school' AND c.created_at <= ?)
+          OR (c.point = 'shop'
+              AND EXISTS (SELECT 1 FROM rentals r WHERE r.client_id = c.id)
+              AND NOT EXISTS (SELECT 1 FROM rentals r2 WHERE r2.client_id = c.id AND r2.returned = 0)
+              AND (SELECT MAX(COALESCE(r3.returned_at, r3.created_at)) FROM rentals r3 WHERE r3.client_id = c.id) <= ?)
+          OR (c.point = 'shop'
+              AND NOT EXISTS (SELECT 1 FROM rentals r4 WHERE r4.client_id = c.id)
+              AND c.created_at <= ?)
+        )
+      ORDER BY c.created_at ASC LIMIT ?`
+  ).bind(cutoff, retcut, cutoff, REVIEW_BATCH).all();
   const rows = (sel && sel.results) || [];
   for (const c of rows) {
     try {
       const mail = await reviewEmail(env, c);
-      const r = await sendBrevo(env, c.email, c.first_name, mail.subject, mail.html);
+      const r = await sendBrevo(env, c.email, c.first_name, mail.subject, mail.html, unsubHeaders(mail.unsubUrl));
       if (r && r.ok) {
         await env.DB.prepare('UPDATE clients SET review_sent = 1 WHERE id = ?').bind(c.id).run();
       }
@@ -1124,7 +1271,8 @@ async function handleTestEmail(request, env, kind) {
   const client = { id: 0, first_name: 'Test', email: to, point: point, lang: lang };
   try {
     const mail = kind === 'review' ? await reviewEmail(env, client) : welcomeEmail(client);
-    const r = await sendBrevo(env, to, 'Test', '[TEST] ' + mail.subject, mail.html);
+    const hdrs = (kind === 'review' && mail.unsubUrl) ? unsubHeaders(mail.unsubUrl) : undefined;
+    const r = await sendBrevo(env, to, 'Test', '[TEST] ' + mail.subject, mail.html, hdrs);
     return json({ ok: !!(r && r.ok), to: to, kind: kind, status: r && r.status });
   } catch (e) { return json({ ok: false, error: 'server' }, 500); }
 }
@@ -1142,7 +1290,7 @@ export default {
         return await handleCheckin(request, env, ctx);
       }
       if (p === '/unsubscribe') {
-        if (m !== 'GET') return json({ error: 'method_not_allowed' }, 405);
+        if (m !== 'GET' && m !== 'POST') return json({ error: 'method_not_allowed' }, 405);
         return await handleUnsub(request, env);
       }
       if (p === '/api/settings') {
