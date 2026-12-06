@@ -11,7 +11,10 @@
 //   GET  /admin/api/rentals           rentals overview     owner, rental
 //   POST /admin/api/client-update     edit check-in        owner
 //   POST /admin/api/client-delete     delete check-in      owner
-//   GET  /rental/api/me               identity + role
+//   GET  /api/settings                PUBLIC (orari, chiusure, promo)
+//   POST /admin/api/settings          orari e chiusure     owner, rental
+//   POST /admin/api/promo             promo e stagioni     owner, rental
+//   GET  /rental/api/me              identity + role
 //   GET  /rental/api/clients          shop check-ins       owner, rental
 //   GET  /rental/api/rentals          rentals list         owner, rental
 //   POST /rental/api/rental           add/edit rental      owner, rental
@@ -825,15 +828,30 @@ const DEFAULT_SETTINGS = {
     shop:   { open1: '9:00', close1: '15:00', evening: true, open2: '19:00', close2: '20:30', closedDays: [2] }
   },
   closures: [],
+  // Promo online (gestita da /admin/promo). Vale prenotando online almeno minDays giorni
+  // prima della lezione. Lo sconto dipende dalla data della lezione: dentro un periodo di
+  // highPeriods = alta stagione, altrimenti bassa.
+  // seasonsUntil: ultima data per cui le stagioni sono definite (oltre: "confermiamo noi").
+  // Nei testi, {pct} diventa la percentuale della stagione e {days} i giorni minimi.
   promo: {
     active: false,
     link: 'school.html#book',
-    until: '',
+    minDays: 7,
+    low: 15,
+    high: 10,
+    extraLow: true,
+    extraHigh: false,
+    highPeriods: [],
+    seasonsUntil: '',
     text: {
-      en: { text: 'Summer Special: -15% on lessons & rental', cta: 'Book now' },
-      es: { text: 'Oferta de verano: -15% en clases y alquiler', cta: 'Reserva ya' },
-      it: { text: 'Offerta estate: -15% su lezioni e noleggio', cta: 'Prenota ora' },
-      de: { text: 'Sommer Special: -15% auf Kurse & Verleih', cta: 'Jetzt buchen' }
+      en: { low:  { text: 'Book online at least {days} days ahead: {pct}% off lessons + 1 hour of beach rental included', cta: 'Book now' },
+            high: { text: 'Book online at least {days} days ahead: {pct}% off lessons and courses', cta: 'Book now' } },
+      es: { low:  { text: 'Reserva online con al menos {days} días de antelación: {pct}% en clases + 1 hora de alquiler en la playa incluida', cta: 'Reserva ya' },
+            high: { text: 'Reserva online con al menos {days} días de antelación: {pct}% en clases y cursos', cta: 'Reserva ya' } },
+      it: { low:  { text: 'Prenota online almeno {days} giorni prima: {pct}% sulle lezioni + 1 ora di noleggio in spiaggia inclusa', cta: 'Prenota ora' },
+            high: { text: 'Prenota online almeno {days} giorni prima: {pct}% su lezioni e corsi', cta: 'Prenota ora' } },
+      de: { low:  { text: 'Mindestens {days} Tage vorher online buchen: {pct}% auf Kurse + 1 Stunde Strandverleih inklusive', cta: 'Jetzt buchen' },
+            high: { text: 'Mindestens {days} Tage vorher online buchen: {pct}% auf Kurse', cta: 'Jetzt buchen' } }
     }
   }
 };
@@ -867,13 +885,63 @@ function sClosures(v) {
   return out;
 }
 
+// Periodi di alta stagione [{from,to}] con from/to inclusi (YYYY-MM-DD), ordinati per data.
+function sPeriods(v) {
+  if (!Array.isArray(v)) return [];
+  var out = [];
+  for (var i = 0; i < v.length && out.length < 60; i++) {
+    var c = v[i] || {};
+    var from = sDate(c.from), to = sDate(c.to);
+    if (!from || !to) continue;
+    if (from > to) { var t = from; from = to; to = t; }
+    out.push({ from: from, to: to });
+  }
+  out.sort(function (a, b) { return a.from < b.from ? -1 : (a.from > b.from ? 1 : 0); });
+  return out;
+}
+function sPct(v, fb) { var n = parseInt(v, 10); return (n >= 0 && n <= 50) ? n : fb; }
+function sMinDays(v, fb) { var n = parseInt(v, 10); return (n >= 1 && n <= 30) ? n : fb; }
+function sBool(v, fb) { return (v === undefined || v === null) ? fb : !!v; }
+function sTextPair(src, def) {
+  src = src || {};
+  return { text: sStr(src.text, 200) || def.text, cta: sStr(src.cta, 40) || def.cta };
+}
+
+// Promo pulita. Accetta anche il vecchio formato (text[lg] = {text,cta}): in quel caso
+// il testo esistente vale per entrambe le stagioni finché non si salva da /admin/promo.
+function cleanPromo(p) {
+  var D = DEFAULT_SETTINGS.promo;
+  p = p || {};
+  var pt = p.text || {};
+  var out = {
+    active: !!p.active,
+    link: sStr(p.link, 200) || D.link,
+    minDays: sMinDays(p.minDays, D.minDays),
+    low: sPct(p.low, D.low),
+    high: sPct(p.high, D.high),
+    extraLow: sBool(p.extraLow, D.extraLow),
+    extraHigh: sBool(p.extraHigh, D.extraHigh),
+    highPeriods: sPeriods(p.highPeriods),
+    seasonsUntil: sDate(p.seasonsUntil),
+    text: {}
+  };
+  var langs = ['en', 'es', 'it', 'de'];
+  for (var i = 0; i < langs.length; i++) {
+    var lg = langs[i], src = pt[lg] || {}, def = D.text[lg];
+    var legacy = (!src.low && !src.high && src.text) ? { text: src.text, cta: src.cta } : null;
+    out.text[lg] = {
+      low: sTextPair(src.low || legacy, def.low),
+      high: sTextPair(src.high || legacy, def.high)
+    };
+  }
+  return out;
+}
+
 // Build a clean settings object from untrusted input, falling back to defaults.
 function cleanSettings(d) {
   var D = DEFAULT_SETTINGS;
   var h = (d && d.hours) || {};
   var sc = h.school || {}, sh = h.shop || {};
-  var p = (d && d.promo) || {};
-  var pt = p.text || {};
   var out = {
     hours: {
       school: {
@@ -891,46 +959,57 @@ function cleanSettings(d) {
       }
     },
     closures: sClosures(d && d.closures),
-    promo: {
-      active: !!p.active,
-      link: sStr(p.link, 200) || D.promo.link,
-      until: sStr(p.until, 20),
-      text: {}
-    }
+    promo: cleanPromo(d && d.promo)
   };
-  var langs = ['en', 'es', 'it', 'de'];
-  for (var i = 0; i < langs.length; i++) {
-    var lg = langs[i], src = pt[lg] || {}, def = D.promo.text[lg];
-    out.promo.text[lg] = {
-      text: sStr(src.text, 160) || def.text,
-      cta: sStr(src.cta, 40) || def.cta
-    };
-  }
   return out;
 }
 
-async function handleSettingsGet(env) {
+// Settaggi attuali dal database (puliti), o i valori di default.
+async function readSettings(env) {
   try {
     var row = await env.DB.prepare('SELECT data FROM settings WHERE id=1').first();
     if (row && row.data) {
-      try { return json(cleanSettings(JSON.parse(row.data))); } catch (e) { /* fall through */ }
+      try { return cleanSettings(JSON.parse(row.data)); } catch (e) { /* fall through */ }
     }
   } catch (e) { /* table may not exist yet */ }
-  return json(DEFAULT_SETTINGS);
+  return cleanSettings(DEFAULT_SETTINGS);
 }
 
+async function writeSettings(env, clean, email) {
+  await env.DB.prepare(
+    'INSERT INTO settings (id, data, updated_at, updated_by) VALUES (1, ?1, ?2, ?3) ' +
+    'ON CONFLICT(id) DO UPDATE SET data=?1, updated_at=?2, updated_by=?3'
+  ).bind(JSON.stringify(clean), new Date().toISOString(), email).run();
+}
+
+async function handleSettingsGet(env) {
+  return json(await readSettings(env));
+}
+
+// /admin/settings: salva SOLO orari e chiusure. La promo resta quella già salvata.
 async function handleSettingsSave(request, env) {
   const u = getUser(request);
   if (!can(u.role, 'settings_write')) return json({ error: 'forbidden' }, 403);
   let d;
   try { d = await request.json(); } catch (e) { return json({ error: 'bad_request' }, 400); }
-  const clean = cleanSettings(d);
-  const data = JSON.stringify(clean);
   try {
-    await env.DB.prepare(
-      'INSERT INTO settings (id, data, updated_at, updated_by) VALUES (1, ?1, ?2, ?3) ' +
-      'ON CONFLICT(id) DO UPDATE SET data=?1, updated_at=?2, updated_by=?3'
-    ).bind(data, new Date().toISOString(), u.email).run();
+    const cur = await readSettings(env);
+    const clean = cleanSettings({ hours: d && d.hours, closures: d && d.closures, promo: cur.promo });
+    await writeSettings(env, clean, u.email);
+    return json({ ok: true, settings: clean });
+  } catch (e) { return json({ error: 'server' }, 500); }
+}
+
+// /admin/promo: salva SOLO la promo (sconti, stagioni, barra). Orari e chiusure restano.
+async function handlePromoSave(request, env) {
+  const u = getUser(request);
+  if (!can(u.role, 'settings_write')) return json({ error: 'forbidden' }, 403);
+  let d;
+  try { d = await request.json(); } catch (e) { return json({ error: 'bad_request' }, 400); }
+  try {
+    const cur = await readSettings(env);
+    const clean = cleanSettings({ hours: cur.hours, closures: cur.closures, promo: d && d.promo });
+    await writeSettings(env, clean, u.email);
     return json({ ok: true, settings: clean });
   } catch (e) { return json({ error: 'server' }, 500); }
 }
@@ -1235,6 +1314,25 @@ async function runHealthChecks(env) {
     }
   } catch (e) { add('Guardia conteggi e backup', false, 'errore'); }
 
+  // Promo online: con la promo attiva, le stagioni devono essere definite per almeno altri 30 giorni.
+  try {
+    const pr = (await readSettings(env)).promo;
+    if (!pr.active) {
+      add('Stagioni promo', true, 'promo spenta');
+    } else if (!pr.seasonsUntil) {
+      add('Stagioni promo', false, 'promo attiva ma stagioni non definite: barra nascosta. Vai su /admin/promo');
+    } else {
+      let today;
+      try { today = new Date().toLocaleDateString('en-CA', { timeZone: 'Atlantic/Canary' }); }
+      catch (e) { today = new Date().toISOString().slice(0, 10); }
+      const left = Math.round((Date.parse(pr.seasonsUntil + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86400000);
+      const until = pr.seasonsUntil.split('-').reverse().join('/');
+      if (left < 0) add('Stagioni promo', false, 'definite solo fino al ' + until + ': barra nascosta. Inserisci i periodi nuovi su /admin/promo');
+      else if (left <= 30) add('Stagioni promo', false, 'definite fino al ' + until + ', mancano ' + left + ' giorni. Inserisci i periodi successivi su /admin/promo');
+      else add('Stagioni promo', true, 'definite fino al ' + until + ' (' + left + ' giorni)');
+    }
+  } catch (e) { add('Stagioni promo', false, 'errore lettura impostazioni'); }
+
   const ok = checks.every(function (c) { return c.ok; });
   return { ok: ok, generated_at: new Date().toISOString(), counts: { clients: clients, rentals: rentals }, checks: checks };
 }
@@ -1355,6 +1453,10 @@ export default {
       if (p === '/admin/api/settings') {
         if (m !== 'POST') return json({ error: 'method_not_allowed' }, 405);
         return await handleSettingsSave(request, env);
+      }
+      if (p === '/admin/api/promo') {
+        if (m !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+        return await handlePromoSave(request, env);
       }
       if (p === '/admin/api/backup-now') {
         if (m !== 'GET') return json({ error: 'method_not_allowed' }, 405);

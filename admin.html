@@ -241,6 +241,7 @@
       <a class="btn ghost" id="healthLink" href="/admin/health" hidden data-i18n="nav_health">Stato sistema ›</a>
       <a class="btn ghost" id="logLink" href="/admin/log" hidden data-i18n="nav_log">Log modifiche ›</a>
       <a class="btn ghost" id="settingsLink" href="/admin/settings" hidden data-i18n="nav_settings">Impostazioni sito ›</a>
+      <a class="btn ghost" id="promoLink" href="/admin/promo" hidden data-i18n="nav_promo">Promo online ›</a>
       <button class="btn ghost" id="refreshBtn" data-i18n="nav_refresh">Aggiorna</button>
       <span class="spacer"></span>
       <span class="langsw"><button id="langIt" onclick="setLang('it')">IT</button><button id="langEn" onclick="setLang('en')">EN</button></span>
@@ -321,7 +322,7 @@
   var T={
     it:{
       gate:"Sessione non valida o non autorizzata. Ricarica la pagina.",
-      nav_health:"Stato sistema ›", nav_log:"Log modifiche ›", nav_settings:"Impostazioni sito ›", nav_refresh:"Aggiorna",
+      nav_health:"Stato sistema ›", nav_log:"Log modifiche ›", nav_settings:"Impostazioni sito ›", nav_promo:"Promo online ›", nav_refresh:"Aggiorna",
       rentals_title:"Noleggi shop", rentals_open:"Apri /rental ›", rentals_sub:"Materiale fuori e pagamenti aperti.",
       st_collect:"Da incassare oggi", st_picktoday:"Da ritirare oggi", st_rettoday:"Restituzioni oggi", st_overdue:"Fuori tempo", st_tocomplete:"Nuovi clienti da completare",
       cat_all:"Tutti", cat_todo:"Da completare", cat_active:"Attivo", cat_done:"Terminato", b_tocomplete:"Da completare",
@@ -348,7 +349,7 @@
     },
     en:{
       gate:"Session invalid or not authorized. Reload the page.",
-      nav_health:"System status ›", nav_log:"Change log ›", nav_settings:"Site settings ›", nav_refresh:"Refresh",
+      nav_health:"System status ›", nav_log:"Change log ›", nav_settings:"Site settings ›", nav_promo:"Online promo ›", nav_refresh:"Refresh",
       rentals_title:"Shop Rentals", rentals_open:"Open /rental ›", rentals_sub:"Gear still out and open payments.",
       st_collect:"To collect today", st_picktoday:"To pick up today", st_rettoday:"Returns today", st_overdue:"Overdue", st_tocomplete:"New clients to complete",
       cat_all:"All", cat_todo:"To complete", cat_active:"Active", cat_done:"Finished", b_tocomplete:"To complete",
@@ -414,7 +415,7 @@
   // ---- init ----
   function applyRole(){
     if(role==='instructor'){ var rs=document.getElementById('rentalSection'); if(rs) rs.hidden=true; }
-    if(role==='owner'||role==='rental'){ var sl=document.getElementById('settingsLink'); if(sl) sl.hidden=false; }
+    if(role==='owner'||role==='rental'){ var sl=document.getElementById('settingsLink'); if(sl) sl.hidden=false; var pl=document.getElementById('promoLink'); if(pl) pl.hidden=false; }
     if(role==='owner'){ var hl=document.getElementById('healthLink'); if(hl) hl.hidden=false; var ll=document.getElementById('logLink'); if(ll) ll.hidden=false; }
   }
   function init(){

@@ -5,7 +5,7 @@ client check in and back office, the infrastructure (hosting, domain, email, DNS
 the monitoring around it. It is a handover runbook: read it before changing anything,
 and keep it updated when you do.
 
-Last updated: 2026-12-01.
+Last updated: 2026-12-06.
 
 Note on sources: the code and pages are the ground truth. Infrastructure details
 (domain, email, DNS) reflect how the system was built and should be checked against the
@@ -55,9 +55,11 @@ Tool pages (behind Cloudflare Access, not public):
 
 - `checkin-school.html`, `checkin-shop.html`: the kiosk check in forms (tablet).
 - `admin.html` (`/admin`): check ins table, rentals overview, CSV export, links to
-  Settings and System status.
+  Settings, Online promo and System status.
 - `rental.html` (`/rental`): rental management for the shop counter.
-- `admin/settings.html` (`/admin/settings`): opening hours and promo bar.
+- `admin/settings.html` (`/admin/settings`): opening hours and holiday closures.
+- `admin/promo.html` (`/admin/promo`): online promo, seasonal discounts, high season
+  periods and promo bar texts.
 - `admin/health.html` (`/admin/health`): system status, test emails, backup.
 - `risposte.html`: ready made templates for replying to Google reviews.
 
@@ -163,6 +165,7 @@ backup, the health page and the manual reminder trigger are owner only.
 
 Admin API routes: `/admin/api/me`, `/admin/api/clients`, `/admin/api/rentals`,
 `/admin/api/client-update`, `/admin/api/client-delete`, `/admin/api/settings`,
+`/admin/api/promo`,
 `/admin/api/backup-now`, `/admin/api/health`, `/admin/api/test-welcome`,
 `/admin/api/test-review`, `/admin/api/reminders-now`.
 
@@ -179,7 +182,7 @@ notes, returned. Balance and return date are computed from start plus days times
 
 Compact back office, distinct from the high visibility beach check in. Italian and
 English toggle (default Italian, choice stored in `localStorage` `shaka_admin_lang`,
-shared with `/rental`). Top bar with system status, settings, refresh and the language
+shared with `/rental`). Top bar with system status, settings, online promo, refresh and the language
 switch.
 
 - **Rental records are grouped by client**: one row (desktop) or card (mobile) per
@@ -224,24 +227,73 @@ When adding a rental line:
 
 ---
 
-## 6. Site settings (hours and promo)
+## 6. Site settings and online promo
 
-The page `/admin/settings` (owner and rental) manages, without a deploy:
+Two protected pages (owner and rental), no deploy needed, live in seconds.
+
+### Hours and closures (`/admin/settings`)
 
 - **School hours**: single range plus optional closed days.
 - **Shop hours**: morning range, optional evening range (on/off), optional closed days.
 - **Closed days**: multiple per week, for school and shop.
 - **Holiday closures**: date ranges (from, to inclusive) for school, shop or both.
   During an active range the public pages show "closed for holidays, reopening DD/MM".
-- **Promo bar**: on/off, end date, button link, text and button label in 4 languages.
-
-Technically: settings are a single JSON row (id = 1) in the `settings` table.
-`GET /api/settings` is public, `POST /admin/api/settings` saves (owner and rental,
-validated). `js/site-data.js` fetches `/api/settings` on every public page and applies
-it, with the hard coded values in the file as fallback if the fetch fails.
 
 Google Business hours are NOT synced. When you change hours here, update Google Business
 by hand. The settings page shows a reminder.
+
+### Online promo (`/admin/promo`)
+
+Goal: push bookings made in advance. Most clients today are walk ins who decide at the
+beach; the promo gives a reason to book online before the holiday, and moves to direct
+the share of GYG clients who plan ahead (about 1 in 5 GYG bookings is made 8 or more days
+before the activity; the rest is last minute and stays on GYG). Rules:
+
+- **Who**: windsurf and wingfoil lessons and 3 day courses booked online at least
+  **N days before the lesson** (default 7, set on the page). The booking date is the day
+  the form is sent. Private lessons are excluded (not sold on GYG). At the beach the
+  standard price list applies, no on the spot discounts. With 7 days, someone already at
+  the beach on a one week holiday cannot use it.
+- **How much**: low season percentage and high season percentage (same as GYG, today 15
+  and 10). The free hour of beach rental (SUP, kayak, windsurf or wing) is included in
+  low season only, when the gear is idle.
+- **GYG**: unchanged, discounts with no minimum notice. GYG is the last minute channel.
+- **Seasons**: list of high season periods (from, to inclusive), copied from the dates
+  set on GYG. They follow the German school holidays, so they change every year.
+  Outside them it is low season. The discount depends on the **date of the lesson**.
+- **Seasons defined until**: the last date for which the seasons are known. After it
+  the booking form says "we will confirm the conditions" and the bar hides. Move it
+  forward every time you add the new periods.
+- **Bar texts**: one low season and one high season text per language. `{pct}` becomes
+  the percentage and `{days}` the minimum days; "for lessons until DD/MM" (end of the
+  current season) is added automatically.
+- **One switch** (Promo active) turns on both the bar and the price line in the School
+  booking form.
+
+The page has collapsible boxes (open state remembered per browser), a live preview of
+today's status and of the bar in the 4 languages, warnings (seasons missing, ending
+within 30 days, overlapping periods) and a "try a request" simulator that uses the same
+rules as the public site.
+
+**School booking form** (`school.html`, 4 languages): the fields are unchanged. When the
+promo is active and a start date is chosen, one line appears under the fields: the
+discount, the free hour, and the discounted price per person for the 1 day lesson or
+the 3 day course; or why standard prices apply (date too close, private lesson). A
+hidden field `online_offer` carries the same calculation, in Italian, into the request
+email, so staff confirm the right conditions.
+
+### Technically
+
+Settings are a single JSON row (id = 1) in the `settings` table, with `hours`,
+`closures` and `promo`. `GET /api/settings` is public. `POST /admin/api/settings` saves
+only hours and closures, `POST /admin/api/promo` saves only the promo: neither page can
+overwrite the other's data. Old promo data (single text per language) is read as the
+text for both seasons until the first save from `/admin/promo`.
+
+`js/site-data.js` fetches `/api/settings` on every public page and applies it, with the
+hard coded values in the file as fallback if the fetch fails (promo off). The season and
+offer rules live there (`SITE_DATA.promoEngine`) and are reused by `/admin/promo` for
+the preview, so the preview always matches the site.
 
 ---
 
@@ -301,7 +353,8 @@ Three layers, no blind spot.
 - Checks: D1 read and write, Brevo account and credits, presence of `BREVO_API_KEY` and
   `TURNSTILE_SECRET`, email DNS records (DKIM brevo1 and brevo2, DMARC, MX), WhatsApp
   number and info email correct on the homepage, a guard against a drop in the client
-  count, and the age of the last backup.
+  count, the age of the last backup, and the promo seasons (red when the promo is active
+  and the seasons are missing or end within 30 days).
 - System status page `/admin/health` (owner): live green/red panel, buttons to send a
   test welcome and test review email, a manual backup button, links to the check in
   forms. Endpoint `GET /admin/api/health`.
@@ -398,8 +451,11 @@ the run stays light).
 
 ## 12. Common operations
 
-- **Change hours, closed days, holidays or promo**: `/admin/settings`, edit, save. Live
-  in seconds, no deploy. Update Google Business by hand.
+- **Change hours, closed days or holidays**: `/admin/settings`, edit, save. Live in
+  seconds, no deploy. Update Google Business by hand.
+- **Change discounts, minimum days, seasons or promo bar**: `/admin/promo`, edit, save. Every year,
+  when you set the new season dates on GYG, add the same high season periods here and
+  move "Seasons defined until" forward.
 - **Backup now**: `/admin/health`, "Backup now".
 - **Send the staff reminder now**: `/admin/health`, "Invia promemoria ora" (or open
   `/admin/api/reminders-now`). Sends the real email to info@ with today's data.

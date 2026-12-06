@@ -1,9 +1,10 @@
 /* ============================================================
    SHAKA — UNICA FONTE DEI DATI CHE CAMBIANO  (multilingua)
    ------------------------------------------------------------
-   ORARI e PROMO ora si gestiscono dalla pagina protetta
-   /admin/settings (nessun deploy necessario): i valori qui
-   sotto sono solo i VALORI DI RIPIEGO se l'API non risponde.
+   ORARI e CHIUSURE si gestiscono da /admin/settings, SCONTI,
+   STAGIONI e BARRA PROMO da /admin/promo (nessun deploy
+   necessario): i valori qui sotto sono solo i VALORI DI
+   RIPIEGO se l'API non risponde (promo spenta).
    PREZZI e note: si modificano ancora qui (oggetti PRICES /
    PRICE_NOTES), una volta sola per tutte le lingue.
    La lingua viene letta da <html lang="..">, quindi lo stesso
@@ -22,10 +23,10 @@
 
   /* ---------- ETICHETTE testuali per lingua ---------- */
   var L = {
-    en: { closedTue: "Closed on Tuesdays", everyDay: "Open every day", everyDayInline: "every day", promoEnds: "· ends " },
-    es: { closedTue: "Cerrado los martes", everyDay: "Abierto cada día", everyDayInline: "cada día", promoEnds: "· termina el " },
-    it: { closedTue: "Chiuso il martedì", everyDay: "Aperto ogni giorno", everyDayInline: "ogni giorno", promoEnds: "· fino al " },
-    de: { closedTue: "Dienstags geschlossen", everyDay: "Jeden Tag geöffnet", everyDayInline: "jeden Tag", promoEnds: "· endet am " }
+    en: { closedTue: "Closed on Tuesdays", everyDay: "Open every day", everyDayInline: "every day", promoEnds: "· for lessons until " },
+    es: { closedTue: "Cerrado los martes", everyDay: "Abierto cada día", everyDayInline: "cada día", promoEnds: "· para clases hasta el " },
+    it: { closedTue: "Chiuso il martedì", everyDay: "Aperto ogni giorno", everyDayInline: "ogni giorno", promoEnds: "· per lezioni fino al " },
+    de: { closedTue: "Dienstags geschlossen", everyDay: "Jeden Tag geöffnet", everyDayInline: "jeden Tag", promoEnds: "· für Kurse bis " }
   };
   var l = L[LANG];
 
@@ -137,15 +138,51 @@
   for (var sk in _n.school) { if (_n.school.hasOwnProperty(sk)) PRICES.school[sk] = _n.school[sk]; }
   for (var pk in _n.shop)   { if (_n.shop.hasOwnProperty(pk))   PRICES.shop[pk]   = _n.shop[pk]; }
 
-  /* ---------- BARRA PROMO (di ripiego) ---------- */
-  var PROMO = { active: false, link: "school.html#book", until: "" };
-  var PROMO_TEXT = {
-    en: { text: "Summer Special: -15% on lessons & rental", cta: "Book now" },
-    es: { text: "Oferta de verano: -15% en clases y alquiler", cta: "Reserva ya" },
-    it: { text: "Offerta estate: -15% su lezioni e noleggio", cta: "Prenota ora" },
-    de: { text: "Sommer Special: -15% auf Kurse & Verleih", cta: "Jetzt buchen" }
+  /* ---------- PROMO ONLINE (di ripiego: spenta) ----------
+     I valori veri arrivano da /admin/promo. Vale prenotando online almeno minDays giorni
+     prima della lezione. Lo sconto dipende dalla DATA DELLA LEZIONE: dentro un periodo di
+     highPeriods = alta stagione, altrimenti bassa.
+     Oltre seasonsUntil la stagione non è definita ("confermiamo noi"). */
+  var PROMO = { active: false, link: "school.html#book", minDays: 7, low: 15, high: 10, extraLow: true, extraHigh: false,
+                highPeriods: [], seasonsUntil: "", text: {} };
+
+  /* ---------- TESTI del riquadro offerta nel form School, per lingua ---------- */
+  var OFFER = {
+    en: { soon: "The online promo applies to bookings made at least {n} {d} before the lesson: standard prices apply for this date.",
+          day: "day", days: "days",
+          priv: "Private lessons: standard prices, not included in the online promo.",
+          unknown: "We will confirm the conditions for this date.",
+          offer: "Online promo for {date}: {pct}% off",
+          extra: " plus 1 hour of beach rental included (SUP, kayak, windsurf or wing)",
+          pp: "per person",
+          names: ["Windsurf lesson, 2 hours", "Windsurf course, 3 days", "Wingfoil lesson, 1.5 hours", "Wingfoil course, 3 days"] },
+    es: { soon: "La promo online es para reservas hechas al menos {n} {d} antes de la clase: para esta fecha se aplica el precio de tarifa.",
+          day: "día", days: "días",
+          priv: "Clases privadas: precio de tarifa, no incluidas en la promo online.",
+          unknown: "Las condiciones para esta fecha te las confirmamos nosotros.",
+          offer: "Promo online para el {date}: {pct}% de descuento",
+          extra: " más 1 hora de alquiler en la playa incluida (SUP, kayak, windsurf o wing)",
+          pp: "por persona",
+          names: ["Clase de windsurf, 2 horas", "Curso de windsurf, 3 días", "Clase de wingfoil, 1,5 horas", "Curso de wingfoil, 3 días"] },
+    it: { soon: "La promo online vale prenotando almeno {n} {d} prima della lezione: per questa data vale il prezzo di listino.",
+          day: "giorno", days: "giorni",
+          priv: "Lezioni private: prezzo di listino, escluse dalla promo online.",
+          unknown: "Le condizioni per questa data te le confermiamo noi.",
+          offer: "Promo online per il {date}: {pct}% di sconto",
+          extra: " più 1 ora di noleggio in spiaggia inclusa (SUP, kayak, windsurf o wing)",
+          pp: "a persona",
+          names: ["Lezione windsurf, 2 ore", "Corso windsurf, 3 giorni", "Lezione wingfoil, 1,5 ore", "Corso wingfoil, 3 giorni"] },
+    de: { soon: "Die Onlineaktion gilt für Buchungen mindestens {n} {d} vor dem Kurs: für dieses Datum gilt der Listenpreis.",
+          day: "Tag", days: "Tage",
+          priv: "Privatstunden: Listenpreis, nicht Teil der Onlineaktion.",
+          unknown: "Die Konditionen für dieses Datum bestätigen wir dir persönlich.",
+          offer: "Onlineaktion für den {date}: {pct}% Rabatt",
+          extra: " plus 1 Stunde Strandverleih inklusive (SUP, Kajak, Windsurf oder Wing)",
+          pp: "pro Person",
+          names: ["Windsurfstunde, 2 Stunden", "Windsurfkurs, 3 Tage", "Wingfoilstunde, 1,5 Stunden", "Wingfoilkurs, 3 Tage"] }
   };
-  var pt = PROMO_TEXT[LANG] || PROMO_TEXT.en;
+  // Riepilogo in italiano per lo staff: finisce nel campo nascosto della richiesta.
+  var STAFF_NAMES = ["Lezione windsurf 2 ore", "Corso windsurf 3 giorni", "Lezione wingfoil 1,5 ore", "Corso wingfoil 3 giorni"];
 
   /* ============================================================
      Da qui in giù è il motore: non serve toccarlo.
@@ -188,7 +225,96 @@
     return ('0' + d.getUTCDate()).slice(-2) + '/' + ('0' + (d.getUTCMonth() + 1)).slice(-2);
   }
 
-  // Compone T / HOURS / PROMO / pt dai settaggi (null = valori di ripiego).
+  /* ---------- MOTORE PROMO (funzioni pure, usate anche da /admin/promo) ---------- */
+  function isIso(v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')); }
+  function addDays(iso, n) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); if (!m) return '';
+    var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  }
+  function daysBetween(a, b) { return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000); }
+  function minDaysOf(pr) { var n = parseInt(pr && pr.minDays, 10); return (n >= 1 && n <= 30) ? n : 7; }
+  function dmy(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? (m[3] + '/' + m[2] + '/' + m[1]) : ''; }
+  function periodsOf(pr) { return (pr && Array.isArray(pr.highPeriods)) ? pr.highPeriods : []; }
+  // 'high' | 'low' | null (stagione non definita per quella data)
+  function seasonOf(pr, iso) {
+    if (!pr || !isIso(iso) || !isIso(pr.seasonsUntil) || iso > pr.seasonsUntil) return null;
+    var ps = periodsOf(pr);
+    for (var i = 0; i < ps.length; i++) { if (ps[i].from <= iso && iso <= ps[i].to) return 'high'; }
+    return 'low';
+  }
+  // Ultimo giorno della stagione in corso alla data iso (periodi attaccati si uniscono).
+  function seasonEnd(pr, iso) {
+    var s = seasonOf(pr, iso); if (!s) return null;
+    var ps = periodsOf(pr), end, i, moved;
+    if (s === 'high') {
+      end = iso;
+      do {
+        moved = false;
+        for (i = 0; i < ps.length; i++) {
+          if (ps[i].from <= addDays(end, 1) && ps[i].to > end) { end = ps[i].to; moved = true; }
+        }
+      } while (moved);
+    } else {
+      end = null;
+      for (i = 0; i < ps.length; i++) { if (ps[i].from > iso && (!end || ps[i].from < end)) end = ps[i].from; }
+      end = end ? addDays(end, -1) : pr.seasonsUntil;
+    }
+    return end > pr.seasonsUntil ? pr.seasonsUntil : end;
+  }
+  function pctFor(pr, s) { return s === 'high' ? pr.high : pr.low; }
+  function extraFor(pr, s) { return s === 'high' ? !!pr.extraHigh : !!pr.extraLow; }
+  function fill_pct(txt, pct, days) { return String(txt || '').replace(/\{pct\}/g, String(pct)).replace(/\{days\}/g, String(days)); }
+  function eur(n, lang) {
+    n = Math.round(n * 100) / 100;
+    var s = (n % 1 === 0) ? String(n) : n.toFixed(2);
+    if (lang !== 'en') s = s.replace('.', ',');
+    return s + ' €';
+  }
+  // Barra per la data di oggi: null se spenta o stagione non definita.
+  function barFor(pr, today, lang) {
+    if (!pr || !pr.active) return null;
+    var s = seasonOf(pr, today); if (!s) return null;
+    var tl = (pr.text && (pr.text[lang] || pr.text.en)) || {};
+    var t = tl[s] || {};
+    if (!t.text) return null;
+    return { season: s, pct: pctFor(pr, s), text: fill_pct(t.text, pctFor(pr, s), minDaysOf(pr)), cta: t.cta || '', until: seasonEnd(pr, today) };
+  }
+  // Offerta per una richiesta dal form School (la data di prenotazione è oggi).
+  // o = { lesson, today, course: 0 windsurf, 1 wingfoil, 2 privata, days: 0 un giorno, 1 tre giorni, 2 di più, 3 non so }
+  function offerFor(pr, o, lang) {
+    var T = OFFER[lang] || OFFER.en;
+    if (!pr || !pr.active) return { kind: 'off', text: '', staff: 'Promo online non attiva' };
+    if (!isIso(o.lesson)) return { kind: 'none', text: '', staff: 'Promo online: data della lezione non indicata' };
+    if (o.course === 2) return { kind: 'priv', text: T.priv, staff: 'Nessuna promo: lezione privata' };
+    var n = minDaysOf(pr), gap = daysBetween(o.today, o.lesson);
+    if (gap < n) return { kind: 'soon', gap: gap, text: T.soon.replace('{n}', n).replace('{d}', n === 1 ? T.day : T.days),
+      staff: 'Nessuna promo: richiesta del ' + dmy(o.today) + ', lezione il ' + dmy(o.lesson) + ' (' + gap + (gap === 1 ? ' giorno' : ' giorni') + ' prima, ne servono almeno ' + n + ')' };
+    var s = seasonOf(pr, o.lesson);
+    if (!s) return { kind: 'unknown', text: T.unknown, staff: 'Da confermare: stagione non ancora definita per il ' + dmy(o.lesson) };
+    var pct = pctFor(pr, s), extra = extraFor(pr, s);
+    var text = T.offer.replace('{date}', dmy(o.lesson)).replace('{pct}', pct) + (extra ? T.extra : '') + '.';
+    var staff = 'Promo online ' + pct + '%' + (extra ? ' + 1 ora di noleggio in spiaggia inclusa' : '') +
+                ' (' + (s === 'high' ? 'alta' : 'bassa') + ' stagione). Richiesta del ' + dmy(o.today) + ', lezione dal ' + dmy(o.lesson) + ' (' + gap + (gap === 1 ? ' giorno' : ' giorni') + ' prima).';
+    var key = null, idx = -1;
+    if (o.course === 0 && o.days === 0) { key = 'windsurf_lesson'; idx = 0; }
+    if (o.course === 0 && o.days === 1) { key = 'windsurf_course'; idx = 1; }
+    if (o.course === 1 && o.days === 0) { key = 'wing_lesson'; idx = 2; }
+    if (o.course === 1 && o.days === 1) { key = 'wing_course'; idx = 3; }
+    var price = null;
+    if (key) {
+      var base = parseFloat(PRICES.school[key]);
+      if (base > 0) {
+        var disc = base * (100 - pct) / 100;
+        price = { base: base, disc: Math.round(disc * 100) / 100 };
+        text += ' ' + T.names[idx] + ': ' + eur(base, lang) + ' → ' + eur(disc, lang) + ' ' + T.pp + '.';
+        staff += ' ' + STAFF_NAMES[idx] + ': ' + eur(base, 'it') + ' → ' + eur(disc, 'it') + ' a persona.';
+      }
+    }
+    return { kind: 'offer', season: s, pct: pct, extra: extra, price: price, text: text, staff: staff };
+  }
+
+  // Compone T / HOURS / PROMO dai settaggi (null = valori di ripiego).
   function compose(s) {
     var dh = (s && s.hours) || {};
     var sc = dh.school || { open: '10:00', close: '17:00', closedDays: [] };
@@ -229,11 +355,7 @@
 
     for (var k in HOURS) { if (HOURS.hasOwnProperty(k)) D[k] = HOURS[k]; }
 
-    var pr = (s && s.promo) || {};
-    PROMO.active = !!pr.active;
-    PROMO.link   = pr.link || "school.html#book";
-    PROMO.until  = fmtUntil(pr.until);
-    if (pr.text && pr.text[LANG]) pt = pr.text[LANG];
+    if (s && s.promo) PROMO = s.promo;
   }
 
   function get(path) {
@@ -254,18 +376,51 @@
   function promoBar() {
     var bar = document.getElementById('promoBar');
     if (!bar) return;
-    if (!PROMO.active) { bar.style.display = 'none'; return; }
+    var b = barFor(PROMO, todayCanary(), LANG);
+    if (!b) { bar.style.display = 'none'; return; }
     bar.style.display = 'flex';
     if (PROMO.link) bar.setAttribute('href', PROMO.link);
-    var t = bar.querySelector('.promo-text');  if (t) t.textContent = pt.text || '';
-    var c = bar.querySelector('.promo-cta');   if (c) c.textContent = pt.cta  || '';
+    var t = bar.querySelector('.promo-text');  if (t) t.textContent = b.text;
+    var c = bar.querySelector('.promo-cta');   if (c) c.textContent = b.cta;
     var u = bar.querySelector('.promo-until');
     if (u) {
-      if (PROMO.until) { u.textContent = l.promoEnds + PROMO.until; u.style.display = ''; }
+      if (b.until) { u.textContent = l.promoEnds + fmtUntil(b.until); u.style.display = ''; }
       else { u.textContent = ''; u.style.display = 'none'; }
     }
   }
-  function run() { fill(); promoBar(); }
+
+  // Riga offerta nel form di prenotazione School (solo dove esiste #b-offer).
+  function offerBox() {
+    var box = document.getElementById('b-offer');
+    if (!box) return;
+    var field = document.getElementById('b-offer-field');
+    var lesson = document.getElementById('b-from');
+    var course = document.getElementById('b-course'), days = document.getElementById('b-days');
+    var r = offerFor(PROMO, {
+      lesson: lesson ? lesson.value : '', today: todayCanary(),
+      course: course ? course.selectedIndex : 0, days: days ? days.selectedIndex : 0
+    }, LANG);
+    if (field) field.value = r.staff;
+    if (r.kind === 'off' || r.kind === 'none') { box.hidden = true; box.textContent = ''; return; }
+    box.hidden = false;
+    box.className = 'form-offer' + (r.kind === 'offer' ? '' : ' muted');
+    box.textContent = r.text;
+  }
+  var offerWired = false;
+  function wireOffer() {
+    if (offerWired || !document.getElementById('b-offer')) return;
+    offerWired = true;
+    var ids = ['b-from', 'b-course', 'b-days'];
+    for (var i = 0; i < ids.length; i++) {
+      var el = document.getElementById(ids[i]);
+      if (el) { el.addEventListener('change', offerBox); el.addEventListener('input', offerBox); }
+    }
+  }
+
+  // Esposto per la pagina /admin/promo (anteprima con le stesse regole del sito).
+  D.promoEngine = { seasonOf: seasonOf, seasonEnd: seasonEnd, barFor: barFor, offerFor: offerFor, today: todayCanary, dmy: dmy };
+
+  function run() { fill(); promoBar(); wireOffer(); offerBox(); }
 
   // 1) render immediato con i valori di ripiego (nessun ritardo visibile)
   compose(null);

@@ -56,9 +56,10 @@
   .clo-ck input{width:22px;height:22px;accent-color:var(--accent);margin:0}
   .clo-del{align-self:flex-end;margin-bottom:11px}
   .clo-empty{color:var(--muted);font-size:14px;margin:2px 0 0}
-
-  .lang-block{border:2px solid var(--surface-2);border-radius:12px;padding:4px 14px 16px;margin-top:14px}
-  .lang-block > .tag{display:inline-block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:4px 11px;margin-top:14px}
+  .chip{display:inline-block;font:inherit;font-size:14px;font-weight:700;cursor:pointer;color:var(--ink);background:var(--surface);border:2px solid var(--line-strong);border-radius:9px;padding:8px 12px;white-space:nowrap}
+  .chip:hover{border-color:var(--accent)}
+  .chip.danger{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 45%,var(--line-strong))}
+  .head-btns{display:flex;gap:10px;flex-wrap:wrap}
 
   .info{background:var(--accent-soft);border:2px solid color-mix(in srgb,var(--accent) 35%,var(--line));border-radius:12px;padding:13px 15px;font-size:14px;color:var(--ink-soft)}
   .info b{color:var(--ink)}
@@ -86,9 +87,12 @@
     <div class="head-row">
       <div>
         <h1>Impostazioni sito</h1>
-        <p class="sub" style="margin:0">Orari e barra promozionale. Le modifiche sono online entro pochi secondi dal salvataggio, senza deploy.</p>
+        <p class="sub" style="margin:0">Orari e chiusure per ferie. Le modifiche sono online entro pochi secondi dal salvataggio, senza deploy. Sconti, stagioni e barra promo sono nella pagina Promo online.</p>
       </div>
-      <a class="btn ghost" href="/admin">‹ Torna all'admin</a>
+      <div class="head-btns">
+        <a class="btn ghost" href="/admin/promo">Promo online ›</a>
+        <a class="btn ghost" href="/admin">‹ Torna all'admin</a>
+      </div>
     </div>
 
     <!-- ORARI SCUOLA -->
@@ -126,20 +130,6 @@
       <button class="btn ghost" id="addClosure" type="button" style="margin-top:14px">+ Aggiungi periodo</button>
     </div>
 
-    <!-- BARRA PROMO -->
-    <div class="card">
-      <h2>Barra promozionale</h2>
-      <p class="note">La striscia colorata in cima a tutte le pagine del sito.</p>
-      <label class="ck"><input type="checkbox" id="pr_active"> Barra attiva (visibile sul sito)</label>
-      <div class="row">
-        <div class="field grow"><label for="pr_link">Link del pulsante</label><input type="text" id="pr_link" placeholder="school.html#book"></div>
-        <div class="field grow"><label for="pr_until">Data di fine <span class="muted">(opzionale)</span></label><input type="date" id="pr_until"></div>
-      </div>
-      <hr class="sep">
-      <p class="note" style="margin-top:14px">Testo e pulsante per ogni lingua.</p>
-      <div id="langs"></div>
-    </div>
-
     <!-- NOTA GOOGLE -->
     <div class="card" style="margin-bottom:22px">
       <div class="info">
@@ -157,9 +147,6 @@
 <script>
 (function(){
   var WEEK = [ {v:1,n:"Lun"},{v:2,n:"Mar"},{v:3,n:"Mer"},{v:4,n:"Gio"},{v:5,n:"Ven"},{v:6,n:"Sab"},{v:0,n:"Dom"} ];
-  var LANGS = [
-    {k:"it", n:"Italiano"}, {k:"en", n:"English"}, {k:"es", n:"Español"}, {k:"de", n:"Deutsch"}
-  ];
   function $(id){ return document.getElementById(id); }
   function pad(t){ t=String(t==null?'':t); var m=/^(\d{1,2}):(\d{2})$/.exec(t); return m?(('0'+m[1]).slice(-2)+':'+m[2]):t; }
 
@@ -207,19 +194,6 @@
   }
   $('addClosure').addEventListener('click', function(){ $('closures').appendChild(closureRow()); refreshCloEmpty(); });
 
-  // costruisce i blocchi lingua della promo
-  (function(){
-    var box=$('langs');
-    for(var i=0;i<LANGS.length;i++){
-      var lg=LANGS[i];
-      var d=document.createElement('div'); d.className='lang-block';
-      d.innerHTML='<span class="tag">'+lg.n+'</span>'+
-        '<div class="field"><label>Testo</label><textarea id="pt_'+lg.k+'_text"></textarea></div>'+
-        '<div class="field"><label>Testo del pulsante</label><input type="text" id="pt_'+lg.k+'_cta"></div>';
-      box.appendChild(d);
-    }
-  })();
-
   function syncEvening(){ $('eveningRow').style.display = $('sh_evening').checked ? 'flex' : 'none'; }
   $('sh_evening').addEventListener('change', syncEvening);
 
@@ -227,7 +201,7 @@
 
   function fillForm(s){
     s = s || {};
-    var h = s.hours || {}, sc = h.school || {}, sh = h.shop || {}, p = s.promo || {}, pt = p.text || {};
+    var h = s.hours || {}, sc = h.school || {}, sh = h.shop || {};
     $('sc_open').value = pad(sc.open); $('sc_close').value = pad(sc.close);
     setDays('scd', sc.closedDays || (sc.closedDay>=0?[sc.closedDay]:[]));
     $('sh_open1').value = pad(sh.open1); $('sh_close1').value = pad(sh.close1);
@@ -235,24 +209,17 @@
     $('sh_evening').checked = !!sh.evening;
     setDays('shd', sh.closedDays || (sh.closedDay>=0?[sh.closedDay]:[]));
     renderClosures(s.closures);
-    $('pr_active').checked = !!p.active;
-    $('pr_link').value = p.link || '';
-    $('pr_until').value = /^\d{4}-\d{2}-\d{2}$/.test(p.until||'') ? p.until : '';
-    for(var i=0;i<LANGS.length;i++){ var k=LANGS[i].k, t=pt[k]||{}; $('pt_'+k+'_text').value=t.text||''; $('pt_'+k+'_cta').value=t.cta||''; }
     syncEvening();
   }
 
   function collect(){
-    var text={};
-    for(var i=0;i<LANGS.length;i++){ var k=LANGS[i].k; text[k]={ text: $('pt_'+k+'_text').value, cta: $('pt_'+k+'_cta').value }; }
     return {
       hours:{
         school:{ open:$('sc_open').value, close:$('sc_close').value, closedDays:getDays('scd') },
         shop:{ open1:$('sh_open1').value, close1:$('sh_close1').value, evening:$('sh_evening').checked,
                 open2:$('sh_open2').value, close2:$('sh_close2').value, closedDays:getDays('shd') }
       },
-      closures: readClosures(),
-      promo:{ active:$('pr_active').checked, link:$('pr_link').value, until:$('pr_until').value, text:text }
+      closures: readClosures()
     };
   }
 

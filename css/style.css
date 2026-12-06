@@ -688,3 +688,8 @@ footer { background: #111; padding: 48px 48px 28px; }
   .legal { padding: 36px 18px 48px; }
   .legal h2 { font-size: 22px; }
 }
+
+/* Promo online: riquadro offerta nel form School (testo calcolato da js/site-data.js) */
+.form-offer[hidden] { display: none; }
+.form-offer { font-family: 'Barlow', 'BarlowFallback', sans-serif; font-size: 15px; line-height: 1.5; color: #111; background: #fff3ec; border-left: 4px solid #FF7F50; border-radius: 3px; padding: 13px 16px; }
+.form-offer.muted { background: #f4f2ee; border-left-color: #c9c4bc; color: #444; }
