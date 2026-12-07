@@ -201,7 +201,7 @@
       add:"+ Aggiungi materiale / servizio",
       returned:"RESTITUITO", settled:"Saldato", bal:"Saldo",
       start:"Ritiro", ret:"Reso", price:"Prezzo", paid:"Pagato", days_s:"g",
-      edit:"Modifica / Saldo", mark_ret:"Segna restituito", del:"Elimina", del_ok:"Conferma elimina",
+      edit:"Modifica / Saldo", dup:"Duplica", mark_ret:"Segna restituito", del:"Elimina", del_ok:"Conferma elimina",
       f_item:"Materiale / servizio", f_surf:"Tavola surf", f_soft:"Soft", f_hard:"Hard",
       f_extras:"Extra", f_days:"Giorni (24h)", f_start:"Ritiro (data + ora)",
       f_price:"Prezzo €", f_price_hint:"fascia dal listino, modificabile", f_paid:"Pagato €",
@@ -229,7 +229,7 @@
       add:"+ Add gear / service",
       returned:"RETURNED", settled:"Settled", bal:"Balance",
       start:"Start", ret:"Return", price:"Price", paid:"Paid", days_s:"d",
-      edit:"Edit / Balance", mark_ret:"Mark returned", del:"Delete", del_ok:"Confirm delete",
+      edit:"Edit / Balance", dup:"Duplicate", mark_ret:"Mark returned", del:"Delete", del_ok:"Confirm delete",
       f_item:"Gear / service", f_surf:"Surf board", f_soft:"Soft", f_hard:"Hard",
       f_extras:"Extras", f_days:"Days (24h)", f_start:"Start (date + time)",
       f_price:"Price €", f_price_hint:"tier from price list, editable", f_paid:"Paid €",
@@ -247,7 +247,7 @@
   try{ var sv=localStorage.getItem('shaka_admin_lang'); if(sv==='it'||sv==='en') lang=sv; }catch(e){}
   function t(k){ return (T[lang]&&T[lang][k])!=null ? T[lang][k] : (T.en[k]||k); }
 
-  var clients = [], rentals = [], selId = null, editing = null, pendingDel = null;
+  var clients = [], rentals = [], selId = null, editing = null, pendingDel = null, prefill = null;
   var rcat='todo', rsub='all';
 
   function toast(msg){ var el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); setTimeout(function(){el.classList.remove('show');},1600); }
@@ -418,6 +418,7 @@
         '<div class="money">'+t('price')+' '+eur(r.price)+' · '+t('paid')+' '+eur(r.paid)+'</div>'+
         '<div class="line-actions">'+
           '<button class="mini" onclick="editLine('+r.id+')">'+t('edit')+'</button>'+
+          '<button class="mini" onclick="dupLine('+r.id+')">'+t('dup')+'</button>'+
           (r.returned?'':'<button class="mini ret" onclick="markReturned('+r.id+')">'+t('mark_ret')+'</button>')+
           (pendingDel===r.id
             ? '<button class="mini delc" onclick="delLine('+r.id+')">'+t('del_ok')+'</button>'
@@ -435,7 +436,7 @@
   }
 
   function formHtml(c){
-    var e = (editing!=='new') ? rentals.filter(function(r){return r.id===editing;})[0] : null;
+    var e = (editing!=='new') ? rentals.filter(function(r){return r.id===editing;})[0] : (prefill||null);
     var exArr = e && e.extras ? e.extras.split(',').map(function(s){return s.trim();}) : [];
     // materiale preselezionato: per nuovo = attivita del check-in del cliente (se nella lista)
     var preItem = e ? e.item : (c && c.activity && ITEMS.indexOf(c.activity)>=0 ? c.activity : ITEMS[0]);
@@ -459,7 +460,7 @@
       '<label class="f"><span class="flab">'+t('f_paid')+'</span><input type="number" id="f_paid" inputmode="decimal" value="'+(e?e.paid:'')+'" placeholder="0"></label>'+
       '<div class="f full f-total" id="f_total"></div>'+
       '<label class="f full"><span class="flab">'+t('f_notes')+'</span><textarea id="f_notes" placeholder="'+t('f_notes_ph')+'">'+(e&&e.notes?esc(e.notes):'')+'</textarea></label>'+
-      (e?'<label class="f full rowck"><input type="checkbox" id="f_ret"'+(e.returned?' checked':'')+'> <span class="flab">'+t('f_ret')+'</span></label>':'')+
+      (editing!=='new'&&e?'<label class="f full rowck"><input type="checkbox" id="f_ret"'+(e.returned?' checked':'')+'> <span class="flab">'+t('f_ret')+'</span></label>':'')+
       '</div>'+
       '<button class="btn save" id="f_save">'+t('save')+'</button>'+
       '<button class="cancel" onclick="cancelForm()">'+t('cancel')+'</button></div>';
@@ -509,8 +510,15 @@
     tot.textContent = t('f_total')+': '+eur(base+g+ex+boom);
   };
 
-  window.startAdd=function(){ editing='new'; pendingDel=null; renderPanel(); bindSave(); onFormChange(); };
-  window.editLine=function(id){ editing=id; pendingDel=null; renderPanel(); bindSave(); applyVisibility(); updateTotal(); };
+  window.startAdd=function(){ prefill=null; editing='new'; pendingDel=null; renderPanel(); bindSave(); onFormChange(); };
+  window.editLine=function(id){ prefill=null; editing=id; pendingDel=null; renderPanel(); bindSave(); applyVisibility(); updateTotal(); };
+  // duplica un noleggio esistente: apre il form "nuovo" precompilato con i dati di quello scelto
+  // (pagato azzerato, non restituito), senza ricalcolare il prezzo. Si salva come noleggio separato.
+  window.dupLine=function(id){
+    var r=rentals.filter(function(x){return x.id===id;})[0]; if(!r) return;
+    prefill={ item:r.item, extras:r.extras, days:r.days, start_at:r.start_at, price:r.price, paid:0, notes:r.notes, returned:false };
+    editing='new'; pendingDel=null; renderPanel(); bindSave(); applyVisibility(); updateTotal();
+  };
   window.cancelForm=function(){ editing=null; renderPanel(); };
   function bindSave(){ var b=document.getElementById('f_save'); if(b) b.addEventListener('click', saveLine); }
 

@@ -5,7 +5,7 @@ client check in and back office, the infrastructure (hosting, domain, email, DNS
 the monitoring around it. It is a handover runbook: read it before changing anything,
 and keep it updated when you do.
 
-Last updated: 2026-12-06.
+Last updated: 2026-12-07.
 
 Note on sources: the code and pages are the ground truth. Infrastructure details
 (domain, email, DNS) reflect how the system was built and should be checked against the
@@ -24,8 +24,9 @@ Everything runs on Cloudflare, at zero or near zero cost.
   files are served directly, the Worker runs only for paths that are not a static file.
   Anything it does not handle falls back to the assets via `env.ASSETS.fetch(request)`.
 - **Cloudflare D1** (`shaka-clients`): the SQLite database. Clients, rentals, a single
-  settings row, and a small `health_ping` service table.
-- **Brevo**: transactional email (welcome, review request, backup, health alerts).
+  settings row, a `change_log` of every edit, and a small `health_ping` service table.
+- **Brevo**: transactional email (welcome, review request, staff reminder, backup, health
+  alerts).
 - **Cloudflare Turnstile**: anti spam on the public check in form.
 - **Cloudflare Access**: login and role protection for the admin and rental pages.
 - **Cron trigger**: fires the Worker on a schedule (reviews, backup, health).
@@ -40,7 +41,7 @@ Key identifiers:
 - D1 database: `shaka-clients`, id `f5fc77ac-e5cf-484e-87b2-629be9039cc3`.
 - Turnstile site key (public): `0x4AAAAAAFCNhiBH6MSifuXS`.
 - Email sender: `hello@shaka-fuerte.com`, reply to `info@shaka-fuerte.com`.
-- Cron: `0 */2 * * *` (every 2 hours), in `wrangler.jsonc`.
+- Cron: `0 */2 * * *` (every 2 hours) and `0 23 * * *` (staff reminder, DST cover), in `wrangler.jsonc`.
 
 ---
 
@@ -60,7 +61,8 @@ Tool pages (behind Cloudflare Access, not public):
 - `admin/settings.html` (`/admin/settings`): opening hours and holiday closures.
 - `admin/promo.html` (`/admin/promo`): online promo, seasonal discounts, high season
   periods and promo bar texts.
-- `admin/health.html` (`/admin/health`): system status, test emails, backup.
+- `admin/health.html` (`/admin/health`): system status, test emails, backup, test data.
+- `admin/log.html` (`/admin/log`): change log of every client and rental edit.
 - `risposte.html`: ready made templates for replying to Google reviews.
 
 Code and config:
@@ -70,7 +72,8 @@ Code and config:
 - `css/style.css`: all site styles.
 - `js/site-data.js`: single source for hours, prices and promo on the public pages.
 - `js/forms.js`: contact form handling.
-- `schema.sql`, `migrate-add-*.sql`: database schema and migrations.
+- `schema.sql`, `migrate-add-*.sql`, `schema-log.sql`: database schema, migrations and
+  the change log table.
 - `_redirects`: 301 redirects from the old WordPress URLs to the new pages.
 - `sitemap.xml`, `robots.txt`: SEO.
 - `.assetsignore`: files not served publicly (worker, config, sql, md).
@@ -135,8 +138,9 @@ Flow when a client fills the kiosk form:
 3. Turnstile produces a token that proves the submission is not a bot.
 4. The form POSTs to `/api/checkin`. The Worker verifies the token with
    `TURNSTILE_SECRET`, then inserts the record into the `clients` table.
-5. Right after, if marketing consent was given, a welcome email is sent through Brevo in
-   the background (`ctx.waitUntil`), so it never blocks or breaks the check in.
+5. Right after, a welcome email is sent through Brevo in the background
+   (`ctx.waitUntil`), so it never blocks or breaks the check in. The welcome now goes to
+   every check in, not only to marketing opt ins (see section 7).
 
 Consents are stored as flags on the client row. The consents are pre ticked on the form;
 see section 13 for the GDPR caveat.
@@ -167,7 +171,8 @@ Admin API routes: `/admin/api/me`, `/admin/api/clients`, `/admin/api/rentals`,
 `/admin/api/client-update`, `/admin/api/client-delete`, `/admin/api/settings`,
 `/admin/api/promo`,
 `/admin/api/backup-now`, `/admin/api/health`, `/admin/api/test-welcome`,
-`/admin/api/test-review`, `/admin/api/reminders-now`.
+`/admin/api/test-review`, `/admin/api/reminders-now`, `/admin/api/log`,
+`/admin/api/seed-test`, `/admin/api/seed-clear`.
 
 Rental API routes: `/rental/api/me`, `/rental/api/clients`, `/rental/api/rentals`,
 `/rental/api/rental`, `/rental/api/rental-delete`.
@@ -177,6 +182,8 @@ Public routes: `/api/checkin`, `/api/settings`, `/unsubscribe`.
 Data model: `clients` holds the check ins (contact plus consents). `rentals` holds
 rental lines (one client, many lines): item, extras, start time, days, price, paid,
 notes, returned. Balance and return date are computed from start plus days times 24h.
+Every create, edit and delete on a client or a rental is written to `change_log` (see the
+Change log subsection below).
 
 ### Admin interface (`/admin`)
 
@@ -221,9 +228,27 @@ When adding a rental line:
 - **Extras**: Wetsuit, Helmet and Harness, when selected, reveal a red manual "Extras"
   field to price by hand. Harness is offered only for kite rental, kite lesson and
   windsurf rental. **Carbon boom** is offered only for windsurf rental and adds a read
-  only "Boom extra" field computed automatically at 10 EUR per day.
+  only "Boom extra" field computed automatically at 10 EUR per day. **Fins** is offered
+  only for Bodyboard / Skimboard rental and, like the other manual extras, uses the
+  shared red "Extras" field (its stored value is "Fins", shown as "Pinne" in Italian).
 - A large live **Total** sums price, extra days, extras and boom. The saved `price` is
   that total (the components are not stored separately).
+- **Duplicate**: each rental line has a Duplicate button that reopens the add form
+  pre-filled with that line's data (paid reset to zero, not returned), to save as a
+  separate rental. Use it to rent several identical units: each stays its own record, so
+  returns and payments are tracked per unit and the counts and revenue in any statistics
+  stay correct. This is why there is no quantity field: one unit, one row.
+
+### Change log (`/admin/log`)
+
+Every create, edit and delete on a client or a rental is recorded in the `change_log`
+table: who did it, when, the entity and its id, the client, and a before/after snapshot.
+The page `/admin/log` shows the records as collapsible cards (closed: title plus two
+badges; open: date, author and the changed fields). Search by client name or rental
+number, and filter by author (check in, Giorgio, Matteo, instructors) and by action (new
+client, created, added, updated, deleted). Each card's left border carries the action
+colour. Records older than 183 days are pruned automatically by the daily cron
+(`cleanupLog`).
 
 ---
 
@@ -301,10 +326,19 @@ the preview, so the preview always matches the site.
 
 Through Brevo, from `hello@shaka-fuerte.com`, reply to `info@shaka-fuerte.com`.
 
-- **Welcome email**: immediately on check in, to clients with marketing consent.
-- **Review request**: 48 hours after check in, only to marketing opt ins not yet
-  emailed, only between 09:00 and 20:00 Canary time, with a point specific Google review
-  link and an unsubscribe link. Batches of up to 40 per cron run (`sendReviewBatch`).
+- **Welcome email**: immediately on check in, to **every** client (no longer gated on
+  marketing consent). Shaka styled, four languages (IT, EN, ES, DE), differentiated Shop
+  and School. It carries a WhatsApp button (Shop and School use different numbers), a
+  "Come arrivare" Maps link for that location, an Instagram link, a cross promo (the Shop
+  promotes the School courses, the School promotes the Shop as a store) and a 10 percent
+  offer. All links point to the page in the client's language. No unsubscribe link: it
+  carries promo to everyone, an accepted choice.
+- **Review request**: only to marketing opt ins not yet emailed, only between 09:00 and
+  20:00 Canary time, one clear call to action to the point specific Google review link,
+  with an unsubscribe link and a `List-Unsubscribe` one click header (RFC 8058). Timing:
+  for the **Shop** it goes out after the gear is **returned** (`returned_at`, with a 2h
+  margin); for the **School** 48 hours after check in; with a 48 hour fallback for a shop
+  client that never got a rental. Batches of up to 40 per cron run (`sendReviewBatch`).
 - **Staff shop reminder** (`runReminders`): one email to `info@shaka-fuerte.com` every
   night at 00:00 Canary time, so it is in the inbox first thing. It lists the **returns
   due today** and the **pickups due tomorrow** (each with client, phone, material and
@@ -312,6 +346,11 @@ Through Brevo, from `hello@shaka-fuerte.com`, reply to `info@shaka-fuerte.com`.
   `SHOP: ritiri X, resi Y`, with a hidden preheader summary. If there is nothing today or
   tomorrow, no email is sent. Owner can trigger it on demand from `/admin/health` or
   `/admin/api/reminders-now`.
+
+All emails are built with table based HTML (Outlook safe), a light `color-scheme` for
+dark mode and alt text on the logo. The two `/admin/health` test buttons each send a
+single email that stacks every variant (all four languages for both Shop and School), to
+check them all at once.
 
 Cron triggers (`wrangler.jsonc`): `0 */2 * * *` every 2 hours drives the review batch,
 the weekly backup (Monday 06:00 UTC) and the daily health check (04:00 UTC). A second
@@ -355,9 +394,12 @@ Three layers, no blind spot.
   number and info email correct on the homepage, a guard against a drop in the client
   count, the age of the last backup, and the promo seasons (red when the promo is active
   and the seasons are missing or end within 30 days).
-- System status page `/admin/health` (owner): live green/red panel, buttons to send a
-  test welcome and test review email, a manual backup button, links to the check in
-  forms. Endpoint `GET /admin/api/health`.
+- System status page `/admin/health` (owner): collapsible boxes with a live green/red
+  panel; buttons to send a test welcome and a test review email (each one email with all
+  four languages for Shop and School); a manual backup button and a manual reminder
+  button; a **test data** box that inserts 5 fake clients (1 School, 4 Shop) with rentals
+  in different states and no emails, and removes them again; links to the check in forms.
+  Endpoints `GET /admin/api/health`, `/admin/api/seed-test`, `/admin/api/seed-clear`.
 
 **Outside (is the site reachable)**, UptimeRobot free, three monitors, email to info@:
 1. HTTP(s) on `https://shaka-fuerte.com`: site up, catches Worker down, DNS, domain,
@@ -444,8 +486,10 @@ Secrets, add a Secret with the exact name.
 
 Cron logic in the `scheduled` handler of `worker.js`: the cron fires every 2 hours and
 always runs the review batch; on Monday at 06:00 UTC it also runs the backup; at 04:00
-UTC any day it also runs the daily health check (04:00 is outside the review window, so
-the run stays light).
+UTC any day it also runs the daily health check and the log cleanup (04:00 is outside the
+review window, so the run stays light). The staff reminder runs once a day when the local
+Canary hour is 00: the 2 hour cron covers it in winter (00:00 UTC) and the dedicated
+`0 23 * * *` trigger covers it in summer (23:00 UTC).
 
 ---
 
@@ -459,7 +503,12 @@ the run stays light).
 - **Backup now**: `/admin/health`, "Backup now".
 - **Send the staff reminder now**: `/admin/health`, "Invia promemoria ora" (or open
   `/admin/api/reminders-now`). Sends the real email to info@ with today's data.
-- **Send a test email**: `/admin/health`, pick address, language, point, send.
+- **Send a test email**: `/admin/health`, enter the address, press Welcome or Review; one
+  email with all languages for Shop and School arrives.
+- **Generate or clear test data**: `/admin/health`, the Test data box: add 5 fake clients
+  with rentals (no emails sent), or remove them.
+- **See who changed a record**: `/admin/log`, search by client name or rental number,
+  filter by author or action.
 - **Check system status**: `/admin/health`, or `/admin/api/health` for raw JSON.
 - **After any deploy**: open `/admin/health`, confirm green. Hard refresh if a change
   does not show (static files can be cached).
