@@ -154,7 +154,9 @@
 <script>
 (function(){
   var ITEMS = ["Windsurf rental","Kite rental","Kite lesson","Wingfoil rental","Surf rental","Bodyboard / Skimboard rental","Skate rental","Other"];
-  var EXTRAS = ["Wetsuit","Helmet","Harness","Carbon boom"];
+  var EXTRAS = ["Wetsuit","Helmet","Harness","Carbon boom","Fins"];
+  // etichetta tradotta per gli extra che la richiedono (il valore salvato resta in inglese)
+  function exDisp(x){ return x==='Fins' ? t('ex_fins') : x; }
 
   // listino prezzi (fasce giorni) -- copia da js/site-data.js (PRICES.shop)
   var PRICES = {
@@ -204,7 +206,7 @@
       f_extras:"Extra", f_days:"Giorni (24h)", f_start:"Ritiro (data + ora)",
       f_price:"Prezzo €", f_price_hint:"fascia dal listino, modificabile", f_paid:"Pagato €",
       f_extra:"Giorni extra €", f_extra_ph:"aggiungere il/i giorno/i aggiuntivo!", f_total:"Totale",
-      f_exprice:"Extra €", f_exprice_ph:"prezzo extra a mano!", f_boom:"Extra boom €",
+      f_exprice:"Extra €", f_exprice_ph:"prezzo extra a mano!", f_boom:"Extra boom €", ex_fins:"Pinne",
       f_notes:"Note", f_notes_ph:"Misura tavola/vela, numero di serie, dettaglio se Altro",
       f_ret:"Materiale restituito", save:"Salva", cancel:"Annulla",
       t_updated:"Aggiornato", t_saved:"Salvato", t_saveerr:"Errore salvataggio",
@@ -232,7 +234,7 @@
       f_extras:"Extras", f_days:"Days (24h)", f_start:"Start (date + time)",
       f_price:"Price €", f_price_hint:"tier from price list, editable", f_paid:"Paid €",
       f_extra:"Extra days €", f_extra_ph:"add the extra day(s)!", f_total:"Total",
-      f_exprice:"Extras €", f_exprice_ph:"extras price by hand!", f_boom:"Boom extra €",
+      f_exprice:"Extras €", f_exprice_ph:"extras price by hand!", f_boom:"Boom extra €", ex_fins:"Fins",
       f_notes:"Notes", f_notes_ph:"Board/sail size, serial number, detail if Other",
       f_ret:"Gear returned", save:"Save", cancel:"Cancel",
       t_updated:"Updated", t_saved:"Saved", t_saveerr:"Save error",
@@ -446,7 +448,7 @@
       '<label class="f full" id="surfWrap"'+(preItem==='Surf rental'?'':' hidden')+'><span class="flab">'+t('f_surf')+'</span><select id="f_surf" onchange="onFormChange()">'+
         '<option value="soft">'+t('f_soft')+'</option><option value="hard">'+t('f_hard')+'</option></select></label>'+
       '<label class="f full"><span class="flab">'+t('f_extras')+'</span><div class="extras">'+
-        EXTRAS.map(function(x,i){return '<label id="exlab'+i+'"><input type="checkbox" id="f_ex'+i+'" value="'+x+'"'+(exArr.indexOf(x)>=0?' checked':'')+' onchange="onFormChange()"> '+x+'</label>';}).join('')+'</div></label>'+
+        EXTRAS.map(function(x,i){return '<label id="exlab'+i+'"><input type="checkbox" id="f_ex'+i+'" value="'+x+'"'+(exArr.indexOf(x)>=0?' checked':'')+' onchange="onFormChange()"> '+exDisp(x)+'</label>';}).join('')+'</div></label>'+
       '<label class="f"><span class="flab">'+t('f_days')+'</span><select id="f_days" onchange="onFormChange()">'+
         Array.from({length:30},function(_,i){var v=i+1;return '<option'+(e&&e.days===v?' selected':'')+'>'+v+'</option>';}).join('')+'</select></label>'+
       '<label class="f"><span class="flab">'+t('f_start')+'</span><input type="datetime-local" id="f_start" value="'+(e?localFromIso(e.start_at):nowLocalInput())+'"></label>'+
@@ -472,6 +474,7 @@
     var sw=gid('surfWrap'); if(sw) sw.hidden = (item!=='Surf rental');
     var hl=gid('exlab2'); if(hl){ var showH=HARNESS_ITEMS.indexOf(item)>=0; hl.hidden=!showH; if(!showH){ var h=gid('f_ex2'); if(h) h.checked=false; } }
     var cl=gid('exlab3'); if(cl){ var showC=(item==='Windsurf rental'); cl.hidden=!showC; if(!showC){ var cbx=gid('f_ex3'); if(cbx) cbx.checked=false; } }
+    var fl=gid('exlab4'); if(fl){ var showF=(item==='Bodyboard / Skimboard rental'); fl.hidden=!showF; if(!showF){ var fbx=gid('f_ex4'); if(fbx) fbx.checked=false; } }
   };
   // ricalcolo prezzo automatico (i campi prezzo/extra restano modificabili a mano)
   window.onFormChange=function(){
@@ -488,7 +491,7 @@
       else { if(extraWrap) extraWrap.hidden=false; }
     } else { if(extraWrap) extraWrap.hidden=true; if(ex) ex.value=''; } // Kite lesson / Other: a mano
     // extra manuali (wetsuit/helmet/harness selezionati e visibili)
-    var anyManual=false; [0,1,2].forEach(function(i){ var lab=gid('exlab'+i), cb=gid('f_ex'+i); if(cb&&cb.checked&&(!lab||!lab.hidden)) anyManual=true; });
+    var anyManual=false; [0,1,2,4].forEach(function(i){ var lab=gid('exlab'+i), cb=gid('f_ex'+i); if(cb&&cb.checked&&(!lab||!lab.hidden)) anyManual=true; });
     var exWrap=gid('exWrap'); if(exWrap){ exWrap.hidden=!anyManual; if(!anyManual){ var exp=gid('f_exprice'); if(exp) exp.value=''; } }
     // carbon boom automatico (readonly) solo per windsurf
     var boomOn = gid('f_ex3') && gid('f_ex3').checked && item==='Windsurf rental';
