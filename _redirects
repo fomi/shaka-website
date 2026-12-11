@@ -16,7 +16,7 @@
 /shop/            /shop.html                     301
 /contact/         /about.html#contact            301
 /accommodation/   /                              301
-/spots/           /                              301
+/spots/           /spots                         301
 
 # ---------- ITALIANO (vecchio /it/...-it/ -> versione italiana) ----------
 /it/home-it/          /it/                            301
@@ -29,7 +29,7 @@
 /it/shop-it/          /it/shop.html                   301
 /it/contact-it/       /it/about.html#contact          301
 /it/accommodation-it/ /it/                            301
-/it/spots-it/         /it/                            301
+/it/spots-it/         /it/spots                       301
 
 # ---------- SPAGNOLO (vecchio /es/...-es/ -> versione spagnola) ----------
 /es/home-es/                /es/                            301
@@ -43,7 +43,7 @@
 /es/shop-es/                /es/shop.html                   301
 /es/contact-es/             /es/about.html#contact          301
 /es/accommodation-es/       /es/                            301
-/es/spots-es/               /es/                            301
+/es/spots-es/               /es/spots                       301
 
 # ---------- TEDESCO (vecchio /de/...-de/ -> versione tedesca) ----------
 /de/home-de/          /de/                            301
@@ -56,4 +56,4 @@
 /de/shop-de/          /de/shop.html                   301
 /de/contact-de/       /de/about.html#contact          301
 /de/accommodation-de/ /de/                            301
-/de/spots-de/         /de/                            301
+/de/spots-de/         /de/spots                       301
