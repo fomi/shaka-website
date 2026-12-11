@@ -5,7 +5,7 @@ client check in and back office, the infrastructure (hosting, domain, email, DNS
 the monitoring around it. It is a handover runbook: read it before changing anything,
 and keep it updated when you do.
 
-Last updated: 2026-12-07.
+Last updated: 2026-12-11.
 
 Note on sources: the code and pages are the ground truth. Infrastructure details
 (domain, email, DNS) reflect how the system was built and should be checked against the
@@ -41,7 +41,7 @@ Key identifiers:
 - D1 database: `shaka-clients`, id `f5fc77ac-e5cf-484e-87b2-629be9039cc3`.
 - Turnstile site key (public): `0x4AAAAAAFCNhiBH6MSifuXS`.
 - Email sender: `hello@shaka-fuerte.com`, reply to `info@shaka-fuerte.com`.
-- Cron: `0 */2 * * *` (every 2 hours) and `0 23 * * *` (staff reminder, DST cover), in `wrangler.jsonc`.
+- Cron: `0 * * * *` (hourly), in `wrangler.jsonc`.
 
 ---
 
@@ -172,7 +172,7 @@ Admin API routes: `/admin/api/me`, `/admin/api/clients`, `/admin/api/rentals`,
 `/admin/api/promo`,
 `/admin/api/backup-now`, `/admin/api/health`, `/admin/api/test-welcome`,
 `/admin/api/test-review`, `/admin/api/reminders-now`, `/admin/api/log`,
-`/admin/api/seed-test`, `/admin/api/seed-clear`.
+`/admin/api/seed-test`, `/admin/api/seed-clear`, `/admin/api/incomplete-now`.
 
 Rental API routes: `/rental/api/me`, `/rental/api/clients`, `/rental/api/rentals`,
 `/rental/api/rental`, `/rental/api/rental-delete`.
@@ -183,7 +183,8 @@ Data model: `clients` holds the check ins (contact plus consents). `rentals` hol
 rental lines (one client, many lines): item, extras, start time, days, price, paid,
 notes, returned. Balance and return date are computed from start plus days times 24h.
 Every create, edit and delete on a client or a rental is written to `change_log` (see the
-Change log subsection below).
+Change log subsection below). A shop client also carries `incomplete_notified`, the
+counter for the "to complete" email alerts.
 
 ### Admin interface (`/admin`)
 
@@ -346,18 +347,24 @@ Through Brevo, from `hello@shaka-fuerte.com`, reply to `info@shaka-fuerte.com`.
   `SHOP: ritiri X, resi Y`, with a hidden preheader summary. If there is nothing today or
   tomorrow, no email is sent. Owner can trigger it on demand from `/admin/health` or
   `/admin/api/reminders-now`.
+- **Client to complete alert** (`runIncompleteAlerts`): for a **Shop** check in that still
+  has **no rental**, an email to `info@shaka-fuerte.com` at 1, 6, 12 and 24 hours after
+  check in, then it stops (four at most). Each email names the client, phone, activity and
+  check in time, with a "Completa il noleggio" button linking straight to that client in
+  `/rental` (`?c=ID`). A counter on the client (`incomplete_notified`) avoids repeating a
+  step; adding a rental removes the client from the sweep. Owner test:
+  `/admin/api/incomplete-now` (add `?test=1` for a sample email).
 
 All emails are built with table based HTML (Outlook safe), a light `color-scheme` for
 dark mode and alt text on the logo. The two `/admin/health` test buttons each send a
 single email that stacks every variant (all four languages for both Shop and School), to
 check them all at once.
 
-Cron triggers (`wrangler.jsonc`): `0 */2 * * *` every 2 hours drives the review batch,
-the weekly backup (Monday 06:00 UTC) and the daily health check (04:00 UTC). A second
-trigger `0 23 * * *` is there only for the staff reminder. The reminder must land at
-00:00 Canary time all year: in winter that is 00:00 UTC (covered by the 2 hour cron), in
-summer it is 23:00 UTC (covered by the dedicated trigger). The Worker only sends when the
-local Canary hour is 00, so it fires exactly once per day in either season.
+Cron trigger (`wrangler.jsonc`): `0 * * * *`, hourly. It drives the review batch, the
+weekly backup (Monday 06:00 UTC), the daily health check (04:00 UTC), the staff reminder
+(guarded on the local Canary hour, so it fires once a day whether midnight Canary is 00:00
+UTC in winter or 23:00 UTC in summer) and the client to complete alerts (checked every
+hour so the 1 hour mark is accurate).
 
 ---
 
@@ -484,12 +491,11 @@ key, the cron expression, the review links, the Web3Forms access key.
 Set a secret: Cloudflare, Workers and Pages, `shaka-website`, Settings, Variables and
 Secrets, add a Secret with the exact name.
 
-Cron logic in the `scheduled` handler of `worker.js`: the cron fires every 2 hours and
-always runs the review batch; on Monday at 06:00 UTC it also runs the backup; at 04:00
-UTC any day it also runs the daily health check and the log cleanup (04:00 is outside the
-review window, so the run stays light). The staff reminder runs once a day when the local
-Canary hour is 00: the 2 hour cron covers it in winter (00:00 UTC) and the dedicated
-`0 23 * * *` trigger covers it in summer (23:00 UTC).
+Cron logic in the `scheduled` handler of `worker.js`: the cron fires hourly and always
+runs the review batch and the client to complete alerts; on Monday at 06:00 UTC it also
+runs the backup; at 04:00 UTC any day it also runs the daily health check and the log
+cleanup. The staff reminder runs once a day when the local Canary hour is 00 (00:00 UTC in
+winter, 23:00 UTC in summer, both covered by the hourly cron).
 
 ---
 
