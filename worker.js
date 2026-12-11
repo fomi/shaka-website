@@ -1219,6 +1219,89 @@ async function handleRemindersNow(request, env) {
   return json(r, r.ok === false ? 500 : 200);
 }
 
+// ===== Avvisi "cliente da completare" =======================================
+// Cliente shop che ha fatto il check-in ma non ha ancora un noleggio: mail a info@
+// a 1, 6, 12 e 24 ore dal check-in, poi stop. Il contatore clients.incomplete_notified
+// (0..4) evita di ripetere la stessa scadenza. Appena un noleggio viene aggiunto il
+// cliente esce dalla query e gli avvisi si fermano.
+const INCOMPLETE_HOURS = [1, 6, 12, 24];
+
+async function sendIncompleteAlert(env, c, hours, to) {
+  const NAVY = '#273043';
+  const name = ((c.first_name || '') + ' ' + (c.last_name || '')).trim() || 'Cliente';
+  const since = hours === 1 ? '1 ora' : hours + ' ore';
+  const created = new Date(c.created_at);
+  const phone = (c.phone || '').trim();
+  const waNum = phone.replace(/[^0-9]/g, '');
+  const link = EMAIL.site + '/rental?c=' + c.id;
+  const details =
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f3eee4;border:1px solid #e6dfd1;border-radius:12px;margin:0 0 18px"><tr>'
+    + '<td style="padding:14px 16px;font-size:14.5px;line-height:1.7;color:#2c2c2c;font-family:' + FONT + '">'
+    + '<b>Cliente:</b> ' + escapeHtml(name) + '<br>'
+    + (phone ? '<b>Telefono:</b> <a href="https://wa.me/' + waNum + '" style="color:#0a6a72;text-decoration:none">' + escapeHtml(phone) + '</a><br>' : '')
+    + '<b>Attività al check-in:</b> ' + escapeHtml(c.activity || '—') + '<br>'
+    + '<b>Check-in:</b> ' + canaryDay(created) + ', ' + canaryTime(created)
+    + '</td></tr></table>';
+  const card =
+    '<div style="font-size:11px;font-weight:bold;letter-spacing:3px;text-transform:uppercase;color:#b07a4f;margin-bottom:8px;font-family:' + FONT + '">Avviso Shop · da completare</div>'
+    + '<div style="font-size:28px;font-weight:bold;letter-spacing:.5px;text-transform:uppercase;line-height:1.05;color:#141414;margin:0 0 14px;font-family:' + FONT + '">Noleggio non aggiunto</div>'
+    + '<p style="font-size:16px;line-height:1.55;margin:0 0 20px;color:#262626;font-family:' + FONT + '"><b>' + escapeHtml(name) + '</b> ha fatto il check-in allo Shop <b>' + since + ' fa</b> e non ha ancora un noleggio registrato.</p>'
+    + details
+    + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="' + NAVY + '" style="background:' + NAVY + ';border-radius:10px">'
+    + '<a href="' + link + '" style="display:block;padding:14px 16px;color:#ffffff;text-decoration:none;font-weight:bold;letter-spacing:1px;text-transform:uppercase;font-size:14px;font-family:' + FONT + '">Completa il noleggio</a>'
+    + '</td></tr></table>'
+    + '<p style="font-size:13px;color:#8a7f6c;margin:18px 0 0;line-height:1.5;font-family:' + FONT + '">Avviso automatico a 1, 6, 12 e 24 ore dal check-in, finché il noleggio non viene aggiunto. Dopo le 24 ore non riceverai altri avvisi per questo cliente.</p>';
+  const footer = '<div style="text-align:center;font-size:11px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:#c9c2b4;font-family:' + FONT + '">Shaka Fuerte, avviso automatico</div>';
+  const subject = 'SHOP da completare (' + hours + 'h): ' + name;
+  return sendBrevo(env, to || REMIND_TO, 'Shaka Shop', subject, mailShell('it', card, footer));
+}
+
+async function runIncompleteAlerts(env) {
+  if (!env.BREVO_API_KEY) return { skipped: true, reason: 'no_key' };
+  let rows;
+  try {
+    rows = (await env.DB.prepare(
+      `SELECT c.id, c.first_name, c.last_name, c.phone, c.activity, c.created_at, c.incomplete_notified
+         FROM clients c
+        WHERE c.point = 'shop'
+          AND c.incomplete_notified < 4
+          AND NOT EXISTS (SELECT 1 FROM rentals r WHERE r.client_id = c.id)`
+    ).all()).results || [];
+  } catch (e) { return { skipped: true, reason: 'no_column' }; }
+  const now = Date.now();
+  let sent = 0;
+  for (const c of rows) {
+    const ageH = (now - new Date(c.created_at).getTime()) / 3600000;
+    if (ageH < INCOMPLETE_HOURS[0]) continue;
+    let crossed = 0;
+    for (const h of INCOMPLETE_HOURS) { if (ageH >= h) crossed++; }
+    const already = Number(c.incomplete_notified) || 0;
+    if (crossed <= already) continue;
+    try {
+      await sendIncompleteAlert(env, c, INCOMPLETE_HOURS[crossed - 1]);
+      await env.DB.prepare('UPDATE clients SET incomplete_notified = ? WHERE id = ?').bind(crossed, c.id).run();
+      sent++;
+    } catch (e) { /* salta, riprova al prossimo giro */ }
+  }
+  return { ok: true, candidates: rows.length, sent: sent };
+}
+
+// Avvio manuale (solo owner): GET /admin/api/incomplete-now esegue il giro reale;
+// con ?test=1&to=... invia una mail di esempio (6h) per vedere la resa.
+async function handleIncompleteNow(request, env) {
+  const u = getUser(request);
+  if (u.role !== 'owner') return json({ error: 'forbidden' }, 403);
+  const url = new URL(request.url);
+  if (url.searchParams.get('test') === '1') {
+    const to = (url.searchParams.get('to') || REMIND_TO).trim();
+    const sample = { id: 0, first_name: 'Marco', last_name: 'Rossi', phone: '+34 612 345 678', activity: 'Surf rental', created_at: new Date(Date.now() - 6 * 3600000).toISOString() };
+    const r = await sendIncompleteAlert(env, sample, 6, to);
+    return json({ ok: r.ok !== false, test: true, to: to, status: r.status });
+  }
+  const r = await runIncompleteAlerts(env);
+  return json(r, r.ok === false ? 500 : 200);
+}
+
 // ===== Health check / monitoraggio ==========================================
 const HEALTH = {
   whatsapp: 'wa.me/34679561225',
@@ -1470,6 +1553,10 @@ export default {
         if (m !== 'GET') return json({ error: 'method_not_allowed' }, 405);
         return await handleRemindersNow(request, env);
       }
+      if (p === '/admin/api/incomplete-now') {
+        if (m !== 'GET') return json({ error: 'method_not_allowed' }, 405);
+        return await handleIncompleteNow(request, env);
+      }
       if (p === '/admin/api/log') {
         if (m !== 'GET') return json({ error: 'method_not_allowed' }, 405);
         return await handleLogGet(request, env);
@@ -1535,5 +1622,7 @@ export default {
     try { canaryHour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Atlantic/Canary', hour: '2-digit', hour12: false }).format(t)); }
     catch (e) { canaryHour = t.getUTCHours(); }
     if (canaryHour === 0) ctx.waitUntil(runReminders(env));
+    // Avvisi "cliente shop da completare": a ogni giro (cron orario), invia alle scadenze dovute.
+    ctx.waitUntil(runIncompleteAlerts(env));
   }
 };
