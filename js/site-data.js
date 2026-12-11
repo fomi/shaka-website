@@ -177,7 +177,7 @@
           priv: "Privatstunden: Listenpreis, nicht Teil der Onlineaktion.",
           unknown: "Die Konditionen für dieses Datum bestätigen wir dir persönlich.",
           offer: "Onlineaktion für den {date}: {pct}% Rabatt",
-          extra: " plus 1 Stunde Strandverleih inklusive (SUP, Kajak, Windsurf oder Wing)",
+          extra: " plus 1 Stunde Materialverleih am Strand inklusive (SUP, Kajak, Windsurf oder Wing)",
           pp: "pro Person",
           names: ["Windsurfstunde, 2 Stunden", "Windsurfkurs, 3 Tage", "Wingfoilstunde, 1,5 Stunden", "Wingfoilkurs, 3 Tage"] }
   };

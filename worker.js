@@ -850,7 +850,7 @@ const DEFAULT_SETTINGS = {
             high: { text: 'Reserva online con al menos {days} días de antelación: {pct}% en clases y cursos', cta: 'Reserva ya' } },
       it: { low:  { text: 'Prenota online almeno {days} giorni prima: {pct}% sulle lezioni + 1 ora di noleggio in spiaggia inclusa', cta: 'Prenota ora' },
             high: { text: 'Prenota online almeno {days} giorni prima: {pct}% su lezioni e corsi', cta: 'Prenota ora' } },
-      de: { low:  { text: 'Mindestens {days} Tage vorher online buchen: {pct}% auf Kurse + 1 Stunde Strandverleih inklusive', cta: 'Jetzt buchen' },
+      de: { low:  { text: 'Mindestens {days} Tage vorher online buchen: {pct}% auf Kurse + 1 Stunde Materialverleih am Strand inklusive', cta: 'Jetzt buchen' },
             high: { text: 'Mindestens {days} Tage vorher online buchen: {pct}% auf Kurse', cta: 'Jetzt buchen' } }
     }
   }
