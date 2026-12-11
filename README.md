@@ -49,7 +49,7 @@ Key identifiers:
 
 Public pages (served to visitors), each also translated under `es/`, `it/`, `de/`:
 
-- `index.html`, `school.html`, `shop.html`, `about.html`
+- `index.html`, `school.html`, `shop.html`, `spots.html`, `about.html`
 - `privacy.html`, `terms.html`, `cookie.html`
 
 Tool pages (behind Cloudflare Access, not public):
@@ -68,7 +68,8 @@ Tool pages (behind Cloudflare Access, not public):
 Code and config:
 
 - `worker.js`: the Worker (all API routes, emails, backup, health).
-- `wrangler.jsonc`: Worker config (name, D1 binding, cron). No secrets.
+- `wrangler.jsonc`: Worker config (name, D1 binding, cron, `previews` block for the `perf`
+  preview). No secrets.
 - `css/style.css`: all site styles.
 - `js/site-data.js`: single source for hours, prices and promo on the public pages.
 - `js/forms.js`: contact form handling.
@@ -84,8 +85,8 @@ Code and config:
 
 ## 3. The public website
 
-Four core pages (home, school, shop, about) plus three legal pages (privacy, terms,
-cookie), each in EN, ES, IT, DE: 28 pages in total. The translated pages share the same
+Five content pages (home, school, shop, spots, about) plus three legal pages (privacy,
+terms, cookie), each in EN, ES, IT, DE: 32 pages in total. The translated pages share the same
 `js/site-data.js` and `css/style.css`; the language is read from the `<html lang>`
 attribute.
 
@@ -97,6 +98,37 @@ attribute.
 - Fonts, self hosted (not Google Fonts) as subsetted woff2 in `fonts/`, with metric
   matched fallbacks to avoid layout shift: Bebas Neue 400 (display), Barlow Condensed
   400/600/700 (headings), Barlow 400/600 and italic (body).
+
+### Navigation
+
+- Main menu, mobile drawer and footer "Explore" column all carry the same five items:
+  The School, The Shop, Spots, About Us, Contact. "The School", "The Shop" and "Spots" stay
+  in English in every language; the current page gets `class="active"` in the main menu.
+- Between 769 and 1100 px wide the desktop menu switches to a compact style (smaller
+  labels, tighter gap, no wrapping) so five items fit next to the logo. Rule at the end of
+  `style.css`.
+
+### Spot guide (`/spots`)
+
+- Local guide to nine spots in three zones: The South (Costa Calma, Sotavento, Risco del
+  Paso, La Pared, Cruz Roja, Esquinzo), Centre and East (Puerto Lajas), The North (Flag
+  Beach, Majanicho). Built in December 2026 to recover the old WordPress spot pages, which
+  brought about 20% of the site impressions before the migration.
+- Each spot: sport tags (navy for wind sports, teal for surf), description, a data row
+  (level, water or type, wind, swell where relevant, season, mind) and a Google Maps link
+  (official place link, school pin or coordinates).
+- FAQ accordion with FAQPage schema matching the visible text, and a contact form at the
+  bottom (same Web3Forms form as about, email subject "New message from Shaka website
+  (Spots page)"). The kite and surf links in the FAQ jump to that form and prefill the
+  Subject field.
+- Hero photo `images/spots-hero.webp` (Risco del Paso lagoon, 1600x1200). Page styles live
+  in `style.css` under `.page-spots`.
+- Linked from the menu, drawer, footer and from the intro text of school and shop
+  (`.intro-text a` style in `style.css`).
+- Translations are written naturally, not word for word. "School", "Shop", "cross shore"
+  and "off shore" stay in English, and wind directions use the same letters in every
+  language (W, NE, SW). Wind and swell data come from Gio as instructor: check with him
+  before changing conditions.
 
 ### Performance
 
@@ -113,9 +145,13 @@ attribute.
   tags (title, description, url, image 1200x630 at `/images/og-image.jpg`), Twitter card.
 - Structured data (JSON-LD): FAQ schema on the pages with FAQs, and LocalBusiness schema
   for both locations, verified against the Google listings.
-- `sitemap.xml` and `robots.txt` present, site verified in Google Search Console.
+- `sitemap.xml` (32 URLs, each with hreflang alternates) and `robots.txt` present, site
+  verified in Google Search Console and Bing Webmaster Tools.
 - `_redirects` maps the old WordPress URLs (including per language slugs) to the new
-  structure with 301s, so old links and search results keep working.
+  structure with 301s, so old links and search results keep working. The four old spot
+  URLs (`/spots/`, `/es/spots-es/`, `/it/spots-it/`, `/de/spots-de/`) point to the matching
+  spot page (until December 2026 they pointed to the home page). Redirect targets use
+  clean URLs, one hop, matching the canonical.
 
 ### Contact forms and maps
 
@@ -452,7 +488,11 @@ and the test buttons instead.
 **Hosting and deploy**
 - Cloudflare, Workers with static assets. GitHub `fomi/shaka-website` is connected;
   pushing to `main` deploys production automatically. `perf` branch builds a preview URL
-  for testing before going live. No CI build step.
+  for testing before going live (`npx wrangler preview`). No CI build step.
+- The preview needs the `previews` block in `wrangler.jsonc`, otherwise the build stops
+  with "missing a previews block". The preview uses the **production D1 database**: do not
+  use check in, admin or rental pages from the preview URL, writes go to real data. Cron
+  triggers run only in production.
 
 **Domain**
 - `shaka-fuerte.com` on Cloudflare Registrar (transferred from a SiteGround account),
@@ -521,8 +561,9 @@ winter, 23:00 UTC in summer, both covered by the hourly cron).
 - **Change a contact (WhatsApp, email) on the site**: also update the `whatsapp` and
   `info_email` constants in the health block of `worker.js`, or that check goes red.
 - **Restore a backup**: see section 8.
-- **Preview a risky change**: use the `perf` branch, check its preview URL, then merge to
-  `main`.
+- **Preview a risky change**: first bring `perf` level with `main` (merge `main` into
+  `perf`), then commit the change on `perf`, check its preview URL, then merge `perf` into
+  `main`. Never test on an outdated `perf`: the preview would mix old and new files.
 
 ---
 
@@ -549,3 +590,9 @@ winter, 23:00 UTC in summer, both covered by the hourly cron).
   returned), payment method (cash or card) for end of day cash reconciliation, a warning
   when Paid exceeds Price, and gear availability or inventory (how many units of an item
   are out on a given day, to avoid double booking). Backlog.
+- **Spot guide, German text**: the DE spot page still needs a native speaker review.
+- **Spot guide, results**: early January 2027, check in Search Console impressions and
+  positions of `/spots`, `/es/spots`, `/it/spots`, `/de/spots` against the old spot pages
+  (5,885 impressions in 3 months, positions 9 to 17).
+- **Promo bar, German text**: the DE text saved in `/admin/promo` must say
+  "Materialverleih am Strand", not "Strandverleih" (the code default is already fixed).
