@@ -22,6 +22,18 @@
     }
   ],
 
+  // Worker Previews (branch perf, wrangler preview): use the same D1 as production.
+  // Do not use check-in, admin or rental pages from the preview URL: writes go to the real database.
+  // Cron Triggers are not added here: they only run in production.
+  "previews": {
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_id": "f5fc77ac-e5cf-484e-87b2-629be9039cc3"
+      }
+    ]
+  },
+
   // Cron Triggers:
   // - "0 *\/2 * * *": every 2h, drives review batch, weekly backup (Mon 06:00 UTC),
   //   daily health check (04:00 UTC) and the staff reminder in winter (00:00 UTC = 00:00 Canary).
