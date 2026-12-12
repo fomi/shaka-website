@@ -262,6 +262,7 @@
         <span class="toggle" id="rsubTabs" hidden></span>
       </div>
       <div class="dayfilter" id="dayFilterBar" hidden></div>
+      <div id="incompleteBar" hidden style="margin:0 0 12px"></div>
 
       <div class="tablewrap r-table">
         <table>
@@ -330,6 +331,7 @@
       th_client:"Cliente", th_gear:"Materiale", th_pickup:"Ritiro", th_return:"Restituzione",
       th_price:"Prezzo", th_paid:"Pagato", th_balance:"Saldo", th_actions:"Azioni",
       b_returned:"Restituito", b_overdue:"Scaduto", b_today:"Oggi", open_rental:"Apri in /rental ›", nothing:"Niente qui.",
+      dismiss:"Non serve noleggio", send_alerts:"Invia avvisi ora", dismiss_q:"Disattivare gli avvisi per questo cliente?", sent_ok:"Avvisi inviati", sent_none:"Nessun cliente da completare", sent_err:"Errore invio",
       cal_pick:"Ritiri", cal_ret:"Restituzioni", cal_over:"Scaduti", th_notes:"Note", mat_one:"materiale", mat_many:"materiali", total_bal:"Saldo totale",
       day_label:"Giorno", day_clear:"Mostra tutti",
       months:["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"],
@@ -357,6 +359,7 @@
       th_client:"Client", th_gear:"Gear", th_pickup:"Pickup", th_return:"Return",
       th_price:"Price", th_paid:"Paid", th_balance:"Balance", th_actions:"Actions",
       b_returned:"Returned", b_overdue:"Overdue", b_today:"Today", open_rental:"Open in /rental ›", nothing:"Nothing here.",
+      dismiss:"No rental needed", send_alerts:"Send alerts now", dismiss_q:"Turn off alerts for this client?", sent_ok:"Alerts sent", sent_none:"No client to complete", sent_err:"Send error",
       cal_pick:"Pickups", cal_ret:"Returns", cal_over:"Overdue", th_notes:"Notes", mat_one:"item", mat_many:"items", total_bal:"Total balance",
       day_label:"Day", day_clear:"Show all",
       months:["January","February","March","April","May","June","July","August","September","October","November","December"],
@@ -393,7 +396,22 @@
   // rental status helpers
   function bal(r){ return r.price-r.paid; }
   function isDone(r){ return !!r.returned && bal(r)<=0; }
-  function toComplete(){ var has={}; rentalsData.forEach(function(r){ has[r.client_id]=1; }); return current.filter(function(c){ return c.point==='shop' && !has[c.id]; }); }
+  function toComplete(){ var has={}; rentalsData.forEach(function(r){ has[r.client_id]=1; }); return current.filter(function(c){ return c.point==='shop' && !has[c.id] && c.incomplete_notified!==-1; }); }
+  // Dismiss "non serve noleggio" (solo owner) e invio manuale avvisi (solo owner).
+  window.dismissIncomplete=function(id){
+    if(!confirm(t('dismiss_q'))) return;
+    fetch('/admin/api/incomplete-dismiss',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:id})})
+      .then(function(r){return r.json();}).then(function(res){ if(!res||!res.ok) throw 0; return load(); })
+      .catch(function(){ alert(t('sent_err')); });
+  };
+  window.sendAlertsNow=function(btn){
+    if(btn) btn.disabled=true;
+    fetch('/admin/api/incomplete-now?force=1').then(function(r){return r.json();}).then(function(res){
+      if(btn) btn.disabled=false;
+      if(res && res.ok) alert(res.sent ? (t('sent_ok')+' ('+res.incomplete+')') : t('sent_none'));
+      else alert(t('sent_err'));
+    }).catch(function(){ if(btn) btn.disabled=false; alert(t('sent_err')); });
+  };
 
   // ---- language ----
   window.setLang=function(l){
@@ -520,9 +538,11 @@
     } else dfb.hidden=true;
 
     var rows=document.getElementById('rrows'), cards=document.getElementById('rcards');
+    var ibX=document.getElementById('incompleteBar'); if(ibX) ibX.hidden=true;
 
     // "Da completare": clienti shop senza alcun noleggio ancora creato
     if(rcat==='todo' && !dayFilter){
+      if(ibX && role==='owner'){ ibX.hidden=false; ibX.innerHTML='<button class="btn" onclick="sendAlertsNow(this)">'+t('send_alerts')+'</button>'; }
       if(!tc.length){ rows.innerHTML='<tr><td colspan="8"><div class="empty">'+t('nothing')+'</div></td></tr>'; cards.innerHTML='<div class="empty">'+t('nothing')+'</div>'; return; }
       rows.innerHTML=tc.map(function(c){
         return '<tr class="s-todo">'+
@@ -530,12 +550,12 @@
           '<td>—</td><td>—</td>'+
           '<td><span class="st todo">'+t('b_tocomplete')+'</span></td>'+
           '<td class="num">—</td><td class="num">—</td><td class="num">—</td>'+
-          '<td><a class="chip" href="/rental?c='+c.id+'">'+t('open_rental')+'</a></td>'+
+          '<td><a class="chip" href="/rental?c='+c.id+'">'+t('open_rental')+'</a>'+(role==='owner'?' <button class="chip" onclick="dismissIncomplete('+c.id+')">'+t('dismiss')+'</button>':'')+'</td>'+
         '</tr>';
       }).join('');
       cards.innerHTML=tc.map(function(c){
         return '<div class="rc2 s-todo"><div class="rc2-top" onclick="toggleCard(this)"><div><div class="rc2-nm">'+esc(c.first_name+' '+c.last_name)+'</div><div class="rc2-ph">'+esc(c.phone||'')+'</div></div><div class="rc2-right"><span class="st todo">'+t('b_tocomplete')+'</span><span class="chev">▾</span></div></div>'+
-          '<div class="rc2-body"><a class="chip" href="/rental?c='+c.id+'">'+t('open_rental')+'</a></div></div>';
+          '<div class="rc2-body"><a class="chip" href="/rental?c='+c.id+'">'+t('open_rental')+'</a>'+(role==='owner'?' <button class="chip" onclick="event.stopPropagation();dismissIncomplete('+c.id+')">'+t('dismiss')+'</button>':'')+'</div></div>';
       }).join('');
       return;
     }

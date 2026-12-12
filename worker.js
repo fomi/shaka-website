@@ -536,7 +536,7 @@ async function handleClients(request, env) {
   const q = (url.searchParams.get('q') || '').trim();
 
   const cols = `id, first_name, last_name, email, phone, activity, point, participants,
-                marketing_consent, review_sent, lang, created_at`;
+                marketing_consent, review_sent, lang, created_at, incomplete_notified`;
   let stmt;
   if (q) {
     const like = '%' + q + '%';
@@ -1220,86 +1220,140 @@ async function handleRemindersNow(request, env) {
 }
 
 // ===== Avvisi "cliente da completare" =======================================
-// Cliente shop che ha fatto il check-in ma non ha ancora un noleggio: mail a info@
-// a 1, 6, 12 e 24 ore dal check-in, poi stop. Il contatore clients.incomplete_notified
-// (0..4) evita di ripetere la stessa scadenza. Appena un noleggio viene aggiunto il
-// cliente esce dalla query e gli avvisi si fermano.
-const INCOMPLETE_HOURS = [1, 6, 12, 24];
+// Cliente shop che ha fatto il check-in ma non ha ancora un noleggio: email a info@
+// come DIGEST (piu' clienti in una sola mail), ordinati dal piu' vecchio. Scadenze a
+// 1, 6, 12, 24 ore dal check-in e poi ogni 6 ore all'infinito, finche' non e' completato.
+// clients.incomplete_notified conta gli avvisi gia' mandati (0,1,2,...); il valore -1
+// significa "dismesso, non serve noleggio" ed esclude il cliente da avvisi e lista.
+const INCOMPLETE_HOURS = [1, 6, 12, 24];   // prime scadenze fisse
+const INCOMPLETE_EVERY = 6;                // poi ogni 6 ore
 
-async function sendIncompleteAlert(env, c, hours, to) {
-  const NAVY = '#273043';
-  const name = ((c.first_name || '') + ' ' + (c.last_name || '')).trim() || 'Cliente';
-  const since = hours === 1 ? '1 ora' : hours + ' ore';
-  const created = new Date(c.created_at);
-  const phone = (c.phone || '').trim();
-  const waNum = phone.replace(/[^0-9]/g, '');
-  const link = EMAIL.site + '/rental?c=' + c.id;
-  const details =
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f3eee4;border:1px solid #e6dfd1;border-radius:12px;margin:0 0 18px"><tr>'
-    + '<td style="padding:14px 16px;font-size:14.5px;line-height:1.7;color:#2c2c2c;font-family:' + FONT + '">'
-    + '<b>Cliente:</b> ' + escapeHtml(name) + '<br>'
-    + (phone ? '<b>Telefono:</b> <a href="https://wa.me/' + waNum + '" style="color:#0a6a72;text-decoration:none">' + escapeHtml(phone) + '</a><br>' : '')
-    + '<b>Attività al check-in:</b> ' + escapeHtml(c.activity || '—') + '<br>'
-    + '<b>Check-in:</b> ' + canaryDay(created) + ', ' + canaryTime(created)
-    + '</td></tr></table>';
+// Quanti avvisi sono dovuti per un cliente vecchio di ageH ore (0,1,2,...).
+function incLevel(ageH) {
+  if (ageH < INCOMPLETE_HOURS[0]) return 0;
+  const last = INCOMPLETE_HOURS[INCOMPLETE_HOURS.length - 1];
+  if (ageH < last) { let n = 0; for (const h of INCOMPLETE_HOURS) { if (ageH >= h) n++; } return n; }
+  return INCOMPLETE_HOURS.length + Math.floor((ageH - last) / INCOMPLETE_EVERY);
+}
+function incAgeLabel(ageH) {
+  if (ageH < 24) return 'da ' + Math.round(ageH) + 'h';
+  const d = Math.floor(ageH / 24);
+  return 'da ' + d + (d === 1 ? ' giorno' : ' giorni');
+}
+
+// Digest con tutti i clienti incompleti (piu' vecchi in cima).
+function buildIncompleteDigest(list) {
+  const now = Date.now();
+  const rowCard = function (c) {
+    const name = ((c.first_name || '') + ' ' + (c.last_name || '')).trim() || 'Cliente';
+    const ageH = (now - new Date(c.created_at).getTime()) / 3600000;
+    const phone = (c.phone || '').trim();
+    const waNum = phone.replace(/[^0-9]/g, '');
+    const link = EMAIL.site + '/rental?c=' + c.id;
+    const when = new Date(c.created_at);
+    return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f3eee4;border:1px solid #e6dfd1;border-radius:12px;margin:0 0 12px"><tr>'
+      + '<td style="padding:14px 16px;font-family:' + FONT + '">'
+      + '<div style="font-size:16px;font-weight:bold;color:#141414">' + escapeHtml(name) + ' <span style="color:#b07a4f;font-weight:normal;font-size:13px">(' + incAgeLabel(ageH) + ')</span></div>'
+      + '<div style="font-size:14px;line-height:1.7;color:#2c2c2c;margin-top:4px">'
+      + (phone ? '<b>Telefono:</b> <a href="https://wa.me/' + waNum + '" style="color:#0a6a72;text-decoration:none">' + escapeHtml(phone) + '</a><br>' : '')
+      + '<b>Attività:</b> ' + escapeHtml(c.activity || 'n/d') + '<br>'
+      + '<b>Check-in:</b> ' + canaryDay(when) + ', ' + canaryTime(when)
+      + '</div>'
+      + '<div style="margin-top:10px"><a href="' + link + '" style="display:inline-block;background:#273043;color:#fff;text-decoration:none;font-weight:bold;letter-spacing:.5px;text-transform:uppercase;font-size:12.5px;padding:9px 14px;border-radius:8px">Completa il noleggio</a></div>'
+      + '</td></tr></table>';
+  };
+  const n = list.length;
+  const intro = (n === 1)
+    ? 'C&rsquo;&egrave; <b>1 cliente</b> Shop con il check-in fatto ma senza noleggio registrato.'
+    : 'Ci sono <b>' + n + ' clienti</b> Shop con il check-in fatto ma senza noleggio registrato.';
   const card =
-    '<div style="font-size:11px;font-weight:bold;letter-spacing:3px;text-transform:uppercase;color:#b07a4f;margin-bottom:8px;font-family:' + FONT + '">Avviso Shop · da completare</div>'
-    + '<div style="font-size:28px;font-weight:bold;letter-spacing:.5px;text-transform:uppercase;line-height:1.05;color:#141414;margin:0 0 14px;font-family:' + FONT + '">Noleggio non aggiunto</div>'
-    + '<p style="font-size:16px;line-height:1.55;margin:0 0 20px;color:#262626;font-family:' + FONT + '"><b>' + escapeHtml(name) + '</b> ha fatto il check-in allo Shop <b>' + since + ' fa</b> e non ha ancora un noleggio registrato.</p>'
-    + details
-    + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="' + NAVY + '" style="background:' + NAVY + ';border-radius:10px">'
-    + '<a href="' + link + '" style="display:block;padding:14px 16px;color:#ffffff;text-decoration:none;font-weight:bold;letter-spacing:1px;text-transform:uppercase;font-size:14px;font-family:' + FONT + '">Completa il noleggio</a>'
-    + '</td></tr></table>'
-    + '<p style="font-size:13px;color:#8a7f6c;margin:18px 0 0;line-height:1.5;font-family:' + FONT + '">Avviso automatico a 1, 6, 12 e 24 ore dal check-in, finché il noleggio non viene aggiunto. Dopo le 24 ore non riceverai altri avvisi per questo cliente.</p>';
+    '<div style="font-size:11px;font-weight:bold;letter-spacing:3px;text-transform:uppercase;color:#b07a4f;margin-bottom:8px;font-family:' + FONT + '">Avviso Shop &middot; da completare</div>'
+    + '<div style="font-size:28px;font-weight:bold;letter-spacing:.5px;text-transform:uppercase;line-height:1.05;color:#141414;margin:0 0 14px;font-family:' + FONT + '">Clienti da completare</div>'
+    + '<p style="font-size:16px;line-height:1.55;margin:0 0 18px;color:#262626;font-family:' + FONT + '">' + intro + '</p>'
+    + list.map(rowCard).join('')
+    + '<p style="font-size:13px;color:#8a7f6c;margin:16px 0 0;line-height:1.5;font-family:' + FONT + '">Avviso automatico a 1, 6, 12 e 24 ore dal check-in e poi ogni 6 ore, finché il noleggio non viene aggiunto.</p>';
   const footer = '<div style="text-align:center;font-size:11px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:#c9c2b4;font-family:' + FONT + '">Shaka Fuerte, avviso automatico</div>';
-  const subject = 'SHOP da completare (' + hours + 'h): ' + name;
-  return sendBrevo(env, to || REMIND_TO, 'Shaka Shop', subject, mailShell('it', card, footer));
+  const subject = 'SHOP: ' + n + (n === 1 ? ' cliente da completare' : ' clienti da completare');
+  return { subject: subject, html: mailShell('it', card, footer) };
+}
+
+// Clienti shop incompleti, oltre 1h dal check-in, non dismessi, piu' vecchi in cima.
+async function incompleteList(env) {
+  const rows = (await env.DB.prepare(
+    `SELECT c.id, c.first_name, c.last_name, c.phone, c.activity, c.created_at, c.incomplete_notified
+       FROM clients c
+      WHERE c.point = 'shop'
+        AND c.incomplete_notified >= 0
+        AND NOT EXISTS (SELECT 1 FROM rentals r WHERE r.client_id = c.id)
+      ORDER BY c.created_at ASC`
+  ).all()).results || [];
+  const now = Date.now();
+  return rows.filter(function (c) { return (now - new Date(c.created_at).getTime()) / 3600000 >= INCOMPLETE_HOURS[0]; });
 }
 
 async function runIncompleteAlerts(env) {
   if (!env.BREVO_API_KEY) return { skipped: true, reason: 'no_key' };
-  let rows;
-  try {
-    rows = (await env.DB.prepare(
-      `SELECT c.id, c.first_name, c.last_name, c.phone, c.activity, c.created_at, c.incomplete_notified
-         FROM clients c
-        WHERE c.point = 'shop'
-          AND c.incomplete_notified < 4
-          AND NOT EXISTS (SELECT 1 FROM rentals r WHERE r.client_id = c.id)`
-    ).all()).results || [];
-  } catch (e) { return { skipped: true, reason: 'no_column' }; }
+  let list;
+  try { list = await incompleteList(env); }
+  catch (e) { return { skipped: true, reason: 'no_column' }; }
   const now = Date.now();
-  let sent = 0;
-  for (const c of rows) {
+  const due = list.filter(function (c) {
     const ageH = (now - new Date(c.created_at).getTime()) / 3600000;
-    if (ageH < INCOMPLETE_HOURS[0]) continue;
-    let crossed = 0;
-    for (const h of INCOMPLETE_HOURS) { if (ageH >= h) crossed++; }
-    const already = Number(c.incomplete_notified) || 0;
-    if (crossed <= already) continue;
-    try {
-      await sendIncompleteAlert(env, c, INCOMPLETE_HOURS[crossed - 1]);
-      await env.DB.prepare('UPDATE clients SET incomplete_notified = ? WHERE id = ?').bind(crossed, c.id).run();
-      sent++;
-    } catch (e) { /* salta, riprova al prossimo giro */ }
+    return incLevel(ageH) > (Number(c.incomplete_notified) || 0);
+  });
+  if (!due.length) return { ok: true, incomplete: list.length, due: 0, sent: 0 };
+  const mail = buildIncompleteDigest(list);
+  const r = await sendBrevo(env, REMIND_TO, 'Shaka Shop', mail.subject, mail.html);
+  for (const c of due) {
+    const lvl = incLevel((now - new Date(c.created_at).getTime()) / 3600000);
+    try { await env.DB.prepare('UPDATE clients SET incomplete_notified = ? WHERE id = ?').bind(lvl, c.id).run(); } catch (e) {}
   }
-  return { ok: true, candidates: rows.length, sent: sent };
+  return { ok: !(r && r.ok === false), incomplete: list.length, due: due.length, sent: 1 };
 }
 
-// Avvio manuale (solo owner): GET /admin/api/incomplete-now esegue il giro reale;
-// con ?test=1&to=... invia una mail di esempio (6h) per vedere la resa.
+// Avvio manuale (solo owner):
+//   GET /admin/api/incomplete-now           giro reale (invia se qualcuno e' scaduto)
+//   GET /admin/api/incomplete-now?force=1   invia subito il digest attuale, senza toccare le scadenze
+//   GET /admin/api/incomplete-now?test=1    invia un digest di esempio (2 clienti finti)
 async function handleIncompleteNow(request, env) {
   const u = getUser(request);
   if (u.role !== 'owner') return json({ error: 'forbidden' }, 403);
   const url = new URL(request.url);
+  const to = (url.searchParams.get('to') || REMIND_TO).trim();
   if (url.searchParams.get('test') === '1') {
-    const to = (url.searchParams.get('to') || REMIND_TO).trim();
-    const sample = { id: 0, first_name: 'Marco', last_name: 'Rossi', phone: '+34 612 345 678', activity: 'Surf rental', created_at: new Date(Date.now() - 6 * 3600000).toISOString() };
-    const r = await sendIncompleteAlert(env, sample, 6, to);
+    const sample = [
+      { id: 0, first_name: 'Marco', last_name: 'Rossi', phone: '+34 612 345 678', activity: 'Surf rental', created_at: new Date(Date.now() - 26 * 3600000).toISOString() },
+      { id: 0, first_name: 'Anna', last_name: 'Bianchi', phone: '+34 698 765 432', activity: 'SUP / Kayak rental', created_at: new Date(Date.now() - 7 * 3600000).toISOString() }
+    ];
+    const mail = buildIncompleteDigest(sample);
+    const r = await sendBrevo(env, to, 'Shaka Shop', mail.subject, mail.html);
     return json({ ok: r.ok !== false, test: true, to: to, status: r.status });
+  }
+  if (url.searchParams.get('force') === '1') {
+    let list;
+    try { list = await incompleteList(env); } catch (e) { return json({ skipped: true, reason: 'no_column' }); }
+    if (!list.length) return json({ ok: true, forced: true, sent: 0, incomplete: 0 });
+    const mail = buildIncompleteDigest(list);
+    const r = await sendBrevo(env, to, 'Shaka Shop', mail.subject, mail.html);
+    return json({ ok: r.ok !== false, forced: true, sent: 1, incomplete: list.length, status: r.status });
   }
   const r = await runIncompleteAlerts(env);
   return json(r, r.ok === false ? 500 : 200);
+}
+
+// Dismiss (solo owner): il cliente non ha davvero noleggiato, stop avvisi (incomplete_notified = -1).
+async function handleIncompleteDismiss(request, env) {
+  const u = getUser(request);
+  if (u.role !== 'owner') return json({ error: 'forbidden' }, 403);
+  let id;
+  try { const b = await request.json(); id = parseInt(b.id, 10); } catch (e) { id = 0; }
+  if (!id) return json({ error: 'bad_id' }, 400);
+  const c = await env.DB.prepare('SELECT first_name, last_name FROM clients WHERE id=?').bind(id).first();
+  if (!c) return json({ error: 'not_found' }, 404);
+  await env.DB.prepare('UPDATE clients SET incomplete_notified = -1 WHERE id = ?').bind(id).run();
+  const nm = ((c.first_name || '') + ' ' + (c.last_name || '')).trim();
+  try { await logChange(env, request, 'updated', 'client', id, id, nm, { avvisi: 'attivi' }, { avvisi: 'disattivati (non serve noleggio)' }); } catch (e) {}
+  return json({ ok: true });
 }
 
 // ===== Health check / monitoraggio ==========================================
@@ -1556,6 +1610,10 @@ export default {
       if (p === '/admin/api/incomplete-now') {
         if (m !== 'GET') return json({ error: 'method_not_allowed' }, 405);
         return await handleIncompleteNow(request, env);
+      }
+      if (p === '/admin/api/incomplete-dismiss') {
+        if (m !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+        return await handleIncompleteDismiss(request, env);
       }
       if (p === '/admin/api/log') {
         if (m !== 'GET') return json({ error: 'method_not_allowed' }, 405);
