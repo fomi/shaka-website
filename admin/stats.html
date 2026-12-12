@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Shaka · Statistiche</title>
+<style>
+  :root{
+    color-scheme: light;
+    --ground:#dbe3ea; --surface:#ffffff; --surface-2:#eef3f7;
+    --ink:#0d141c; --navy:#273043; --muted:#5a6b7a; --line:#d7e0e8; --line-2:#9fb0bf;
+    --shop:#273043; --school:#0a6a72; --cta:#1d2635;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--ground);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:15px;line-height:1.45}
+  .wrap{max-width:900px;margin:0 auto;padding:20px 16px 48px}
+  .top{display:flex;align-items:center;gap:10px;margin-bottom:2px}
+  h1{margin:0;font-size:22px}
+  .top .grow{flex:1}
+  .tbtn{font:inherit;font-size:14px;font-weight:700;text-decoration:none;color:var(--ink);background:var(--surface);border:2px solid var(--line-2);border-radius:10px;padding:7px 12px;cursor:pointer}
+  .tbtn:hover{border-color:var(--school)}
+  .sub{color:var(--muted);font-size:14px;margin:2px 0 14px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 16px 18px;margin:0 0 16px}
+  .card h2{margin:0 0 12px;font-size:16px}
+  .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .seg{display:inline-flex;gap:2px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:3px}
+  .seg button{font:inherit;font-size:13px;font-weight:700;border:none;background:none;color:var(--muted);padding:7px 12px;border-radius:8px;cursor:pointer}
+  .seg button.on{background:var(--cta);color:#fff}
+  .filters input[type=date]{font:inherit;padding:7px 10px;border:2px solid var(--line-2);border-radius:10px}
+  .apply{font:inherit;font-weight:700;background:var(--cta);color:#fff;border:none;border-radius:10px;padding:8px 14px;cursor:pointer}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .kpi{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .kpi .n{font-size:26px;font-weight:800;line-height:1}
+  .kpi .l{font-size:12.5px;color:var(--muted);margin-top:4px}
+  .legend{display:flex;gap:16px;font-size:13px;color:var(--muted);margin-bottom:8px}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .chart{display:flex;align-items:flex-end;gap:6px;height:170px;overflow-x:auto;padding-bottom:2px}
+  .col{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:22px;flex:0 0 auto}
+  .bars{display:flex;align-items:flex-end;gap:2px;height:150px}
+  .bar{width:9px;border-radius:3px 3px 0 0;min-height:1px}
+  .bar.s{background:var(--shop)} .bar.c{background:var(--school)}
+  .col .x{font-size:10px;color:var(--muted);white-space:nowrap}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:7px 8px;font-size:14px;border-bottom:1px solid var(--line)}
+  th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .track{position:relative;background:var(--surface-2);border-radius:6px;height:20px;min-width:52px}
+  .fill{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--school)}
+  .fill.shop{background:var(--navy)}
+  .barcell{width:26%}
+  td.num,th.num{white-space:nowrap}
+  .empty{color:var(--muted);font-size:14px;padding:14px 2px;text-align:center}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:720px){ .two{grid-template-columns:1fr} .kpis{grid-template-columns:repeat(3,1fr)} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>Statistiche</h1><span class="grow"></span><a class="tbtn" href="/admin">‹ Admin</a></div>
+  <p class="sub">Check-in, provenienza e servizi, Shop e School. <span id="range"></span></p>
+
+  <div class="card">
+    <div class="filters">
+      <span class="seg" id="presets">
+        <button data-p="month" class="on">Mese</button>
+        <button data-p="30">30 giorni</button>
+        <button data-p="year">Anno</button>
+      </span>
+      <input type="date" id="from"> <span style="color:var(--muted)">a</span> <input type="date" id="to">
+      <button class="apply" id="apply">Applica</button>
+    </div>
+  </div>
+
+  <div id="content"><div class="card"><div class="empty">Carico…</div></div></div>
+</div>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id);};
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function p2(n){ return ('0'+n).slice(-2); }
+  function iso(d){ return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); }
+
+  function setPreset(p){
+    var now=new Date(), from, to=now;
+    if(p==='month'){ from=new Date(now.getFullYear(),now.getMonth(),1); }
+    else if(p==='30'){ from=new Date(now.getTime()-29*86400000); }
+    else { from=new Date(now.getFullYear(),0,1); }
+    $('from').value=iso(from); $('to').value=iso(to);
+  }
+
+  function fmtBucket(label, bucket){
+    // label e' YYYY-MM-DD o YYYY-MM
+    var p=label.split('-');
+    if(bucket==='month'){ return p[2]?(p[1]+'/'+p[0].slice(2)):(p[1]+'/'+p[0].slice(2)); }
+    return p[2]+'/'+p[1];
+  }
+
+  function renderTrend(d){
+    if(!d.trend.length) return '<div class="empty">Nessun check-in nel periodo.</div>';
+    var max=1; d.trend.forEach(function(b){ var m=Math.max(b.shop,b.school); if(m>max)max=m; });
+    var step=Math.ceil(d.trend.length/14); // etichette diradate
+    var cols=d.trend.map(function(b,i){
+      var hs=Math.round(b.shop/max*150), hc=Math.round(b.school/max*150);
+      var lab=(i%step===0)?fmtBucket(b.label,d.bucket):'';
+      return '<div class="col"><div class="bars">'+
+        '<div class="bar s" style="height:'+hs+'px" title="Shop '+b.shop+'"></div>'+
+        '<div class="bar c" style="height:'+hc+'px" title="School '+b.school+'"></div>'+
+        '</div><div class="x">'+lab+'</div></div>';
+    }).join('');
+    return '<div class="legend"><span><i style="background:var(--shop)"></i>Shop</span><span><i style="background:var(--school)"></i>School</span></div><div class="chart">'+cols+'</div>';
+  }
+
+  function pct(n,tot){ return tot>0 ? Math.round(n/tot*100)+'%' : '0%'; }
+
+  function renderNat(d){
+    if(!d.nationality.length) return '<div class="empty">Nessun dato.</div>';
+    var max=d.nationality[0].count||1;
+    var tot=d.nationality.reduce(function(s,n){return s+n.count;},0);
+    return '<table><thead><tr><th>Paese</th><th class="barcell"></th><th class="num">Check-in</th><th class="num">%</th></tr></thead><tbody>'+
+      d.nationality.map(function(n){
+        var w=Math.round(n.count/max*100);
+        return '<tr><td>'+esc(n.country)+'</td><td class="barcell"><div class="track"><div class="fill" style="width:'+w+'%"></div></div></td><td class="num">'+n.count+'</td><td class="num">'+pct(n.count,tot)+'</td></tr>';
+      }).join('')+'</tbody></table>';
+  }
+
+  function renderSvc(list, cls){
+    if(!list.length) return '<div class="empty">Nessun servizio nel periodo.</div>';
+    var max=list[0].clients||1;
+    var tot=list.reduce(function(s,x){return s+x.clients;},0);
+    return '<table><thead><tr><th>Servizio</th><th class="barcell"></th><th class="num">Clienti</th><th class="num">%</th><th class="num">Partecip.</th></tr></thead><tbody>'+
+      list.map(function(s){
+        var w=Math.round(s.clients/max*100);
+        return '<tr><td>'+esc(s.activity)+'</td><td class="barcell"><div class="track"><div class="fill '+cls+'" style="width:'+w+'%"></div></div></td><td class="num">'+s.clients+'</td><td class="num">'+pct(s.clients,tot)+'</td><td class="num">'+s.participants+'</td></tr>';
+      }).join('')+'</tbody></table>';
+  }
+
+  function render(d){
+    $('range').textContent='('+d.from+' › '+d.to+')';
+    var html=
+      '<div class="card"><div class="kpis">'+
+        '<div class="kpi"><div class="n">'+d.totals.all+'</div><div class="l">Check-in totali</div></div>'+
+        '<div class="kpi"><div class="n">'+d.totals.shop+'</div><div class="l">Shop</div></div>'+
+        '<div class="kpi"><div class="n">'+d.totals.school+'</div><div class="l">School</div></div>'+
+      '</div></div>'+
+      '<div class="card"><h2>Andamento check-in</h2>'+renderTrend(d)+'</div>'+
+      '<div class="card"><h2>Nazionalità (dal prefisso telefonico)</h2>'+renderNat(d)+'</div>'+
+      '<div class="two">'+
+        '<div class="card"><h2>Servizi Shop</h2>'+renderSvc(d.services.shop,'shop')+'</div>'+
+        '<div class="card"><h2>Servizi School</h2>'+renderSvc(d.services.school,'')+'</div>'+
+      '</div>';
+    $('content').innerHTML=html;
+  }
+
+  function load(){
+    $('content').innerHTML='<div class="card"><div class="empty">Carico…</div></div>';
+    var q='?from='+encodeURIComponent($('from').value)+'&to='+encodeURIComponent($('to').value);
+    fetch('/admin/api/stats'+q).then(function(r){ if(!r.ok) throw 0; return r.json(); })
+      .then(function(d){ if(!d||!d.ok) throw 0; render(d); })
+      .catch(function(){ $('content').innerHTML='<div class="card"><div class="empty">Impossibile caricare le statistiche.</div></div>'; });
+  }
+
+  $('presets').querySelectorAll('button').forEach(function(b){ b.addEventListener('click',function(){
+    $('presets').querySelectorAll('button').forEach(function(x){x.classList.remove('on');}); b.classList.add('on');
+    setPreset(b.getAttribute('data-p')); load();
+  }); });
+  $('apply').addEventListener('click', function(){ $('presets').querySelectorAll('button').forEach(function(x){x.classList.remove('on');}); load(); });
+
+  setPreset('month'); load();
+})();
+</script>
+</body>
+</html>

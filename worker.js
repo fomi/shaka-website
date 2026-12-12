@@ -1356,6 +1356,79 @@ async function handleIncompleteDismiss(request, env) {
   return json({ ok: true });
 }
 
+// ===== Statistiche ==========================================================
+// Paese dal prefisso internazionale del telefono. null se non c'e' prefisso.
+function phoneCountry(phone) {
+  let p = String(phone || '').trim();
+  if (!p) return null;
+  if (p.indexOf('00') === 0) p = '+' + p.slice(2);
+  if (p.charAt(0) !== '+') return null;
+  const d = p.slice(1).replace(/[^0-9]/g, '');
+  if (!d) return null;
+  const CODES = [
+    ['351', 'Portogallo'], ['353', 'Irlanda'], ['352', 'Lussemburgo'], ['354', 'Islanda'],
+    ['358', 'Finlandia'], ['420', 'Rep. Ceca'], ['421', 'Slovacchia'], ['385', 'Croazia'],
+    ['386', 'Slovenia'], ['372', 'Estonia'], ['371', 'Lettonia'], ['370', 'Lituania'],
+    ['359', 'Bulgaria'], ['212', 'Marocco'], ['380', 'Ucraina'],
+    ['34', 'Spagna'], ['39', 'Italia'], ['49', 'Germania'], ['44', 'Regno Unito'],
+    ['33', 'Francia'], ['31', 'Paesi Bassi'], ['32', 'Belgio'], ['41', 'Svizzera'],
+    ['43', 'Austria'], ['45', 'Danimarca'], ['46', 'Svezia'], ['47', 'Norvegia'],
+    ['48', 'Polonia'], ['30', 'Grecia'], ['36', 'Ungheria'], ['40', 'Romania'],
+    ['90', 'Turchia'], ['61', 'Australia'], ['27', 'Sudafrica'], ['55', 'Brasile'],
+    ['52', 'Messico'], ['1', 'USA/Canada'], ['7', 'Russia']
+  ];
+  let best = null;
+  for (const pair of CODES) { if (d.indexOf(pair[0]) === 0 && (!best || pair[0].length > best[0].length)) best = pair; }
+  return best ? best[1] : 'Altro';
+}
+
+async function handleStats(request, env) {
+  const u = getUser(request);
+  if (u.role !== 'owner' && u.role !== 'rental') return json({ error: 'forbidden' }, 403);
+  const url = new URL(request.url);
+  let from = (url.searchParams.get('from') || '').slice(0, 10);
+  let to = (url.searchParams.get('to') || '').slice(0, 10);
+  const today = new Date();
+  const p2 = function (n) { return ('0' + n).slice(-2); };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) from = today.getFullYear() + '-' + p2(today.getMonth() + 1) + '-01';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(to)) to = today.getFullYear() + '-' + p2(today.getMonth() + 1) + '-' + p2(today.getDate());
+  const fromISO = from + 'T00:00:00';
+  const toISO = to + 'T23:59:59.999';
+  let rows;
+  try {
+    rows = (await env.DB.prepare(
+      'SELECT phone, point, activity, participants, created_at FROM clients WHERE created_at >= ? AND created_at <= ? ORDER BY created_at ASC'
+    ).bind(fromISO, toISO).all()).results || [];
+  } catch (e) { return json({ error: 'db' }, 500); }
+  const spanDays = (new Date(toISO).getTime() - new Date(fromISO).getTime()) / 86400000;
+  const byMonth = spanDays > 62;
+  const bucketKey = function (iso) { const d = new Date(iso); return byMonth ? (d.getFullYear() + '-' + p2(d.getMonth() + 1)) : (d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate())); };
+  const trendMap = {}, natMap = {}, svc = { shop: {}, school: {} };
+  let cShop = 0, cSchool = 0;
+  for (const r of rows) {
+    const pt = r.point === 'school' ? 'school' : 'shop';
+    if (pt === 'school') cSchool++; else cShop++;
+    const bk = bucketKey(r.created_at);
+    if (!trendMap[bk]) trendMap[bk] = { shop: 0, school: 0 };
+    trendMap[bk][pt]++;
+    const country = phoneCountry(r.phone) || 'Senza prefisso';
+    natMap[country] = (natMap[country] || 0) + 1;
+    const act = r.activity || 'n/d';
+    if (!svc[pt][act]) svc[pt][act] = { clients: 0, participants: 0 };
+    svc[pt][act].clients++;
+    svc[pt][act].participants += (parseInt(r.participants, 10) || 0);
+  }
+  const trend = Object.keys(trendMap).sort().map(function (k) { return { label: k, shop: trendMap[k].shop, school: trendMap[k].school }; });
+  const nationality = Object.keys(natMap).map(function (k) { return { country: k, count: natMap[k] }; }).sort(function (a, b) { return b.count - a.count; });
+  const svcArr = function (o) { return Object.keys(o).map(function (k) { return { activity: k, clients: o[k].clients, participants: o[k].participants }; }).sort(function (a, b) { return b.clients - a.clients; }); };
+  return json({
+    ok: true, from: from, to: to, bucket: byMonth ? 'month' : 'day',
+    totals: { all: rows.length, shop: cShop, school: cSchool },
+    trend: trend, nationality: nationality,
+    services: { shop: svcArr(svc.shop), school: svcArr(svc.school) }
+  });
+}
+
 // ===== Health check / monitoraggio ==========================================
 const HEALTH = {
   whatsapp: 'wa.me/34679561225',
@@ -1634,6 +1707,10 @@ export default {
       if (p === '/admin/api/test-review') {
         if (m !== 'GET') return json({ error: 'method_not_allowed' }, 405);
         return await handleTestEmail(request, env, 'review');
+      }
+      if (p === '/admin/api/stats') {
+        if (m !== 'GET') return json({ error: 'method_not_allowed' }, 405);
+        return await handleStats(request, env);
       }
 
       // Rental (behind Access app "Shaka Rental")
